@@ -1,0 +1,24 @@
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Application\bin\Release\net8.0\ResolveIT.Application.deps.json
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Application\bin\Release\net8.0\ResolveIT.Application.dll
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Application\bin\Release\net8.0\ResolveIT.Application.pdb
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Application\bin\Release\net8.0\ResolveIT.Domain.dll
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Application\bin\Release\net8.0\ResolveIT.Domain.pdb
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Application\obj\Release\net8.0\ResolveIT.Application.csproj.AssemblyReference.cache
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Application\obj\Release\net8.0\ResolveIT.Application.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Application\obj\Release\net8.0\ResolveIT.Application.AssemblyInfoInputs.cache
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Application\obj\Release\net8.0\ResolveIT.Application.AssemblyInfo.cs
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Application\obj\Release\net8.0\ResolveIT.Application.csproj.CoreCompileInputs.cache
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Application\obj\Release\net8.0\ResolveI.6494BBB1.Up2Date
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Application\obj\Release\net8.0\ResolveIT.Application.dll
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Application\obj\Release\net8.0\refint\ResolveIT.Application.dll
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Application\obj\Release\net8.0\ResolveIT.Application.pdb
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Application\obj\Release\net8.0\ref\ResolveIT.Application.dll
+C:\Users\91759\.copilot\session-state\2d1bff96-94ba-4b0a-8e6b-1b38c25d9d2b\test-out\ResolveIT.Application.deps.json
+C:\Users\91759\.copilot\session-state\2d1bff96-94ba-4b0a-8e6b-1b38c25d9d2b\test-out\ResolveIT.Application.dll
+C:\Users\91759\.copilot\session-state\2d1bff96-94ba-4b0a-8e6b-1b38c25d9d2b\test-out\ResolveIT.Application.pdb
+C:\Users\91759\.copilot\session-state\2d1bff96-94ba-4b0a-8e6b-1b38c25d9d2b\additional-test-out\ResolveIT.Application.deps.json
+C:\Users\91759\.copilot\session-state\2d1bff96-94ba-4b0a-8e6b-1b38c25d9d2b\additional-test-out\ResolveIT.Application.dll
+C:\Users\91759\.copilot\session-state\2d1bff96-94ba-4b0a-8e6b-1b38c25d9d2b\additional-test-out\ResolveIT.Application.pdb
+C:\Users\91759\.copilot\session-state\2d1bff96-94ba-4b0a-8e6b-1b38c25d9d2b\reports-test-out\Release\net8.0\ResolveIT.Application.deps.json
+C:\Users\91759\.copilot\session-state\2d1bff96-94ba-4b0a-8e6b-1b38c25d9d2b\reports-test-out\Release\net8.0\ResolveIT.Application.dll
+C:\Users\91759\.copilot\session-state\2d1bff96-94ba-4b0a-8e6b-1b38c25d9d2b\reports-test-out\Release\net8.0\ResolveIT.Application.pdb

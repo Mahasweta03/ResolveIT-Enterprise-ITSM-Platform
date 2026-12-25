@@ -1,0 +1,20 @@
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Infrastructure\bin\Debug\net8.0\ResolveIT.Infrastructure.deps.json
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Infrastructure\bin\Debug\net8.0\ResolveIT.Infrastructure.dll
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Infrastructure\bin\Debug\net8.0\ResolveIT.Infrastructure.pdb
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Infrastructure\bin\Debug\net8.0\ResolveIT.Application.dll
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Infrastructure\bin\Debug\net8.0\ResolveIT.Domain.dll
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Infrastructure\bin\Debug\net8.0\ResolveIT.Application.pdb
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Infrastructure\bin\Debug\net8.0\ResolveIT.Domain.pdb
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Infrastructure\obj\Debug\net8.0\ResolveIT.Infrastructure.csproj.AssemblyReference.cache
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Infrastructure\obj\Debug\net8.0\ResolveIT.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Infrastructure\obj\Debug\net8.0\ResolveIT.Infrastructure.AssemblyInfoInputs.cache
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Infrastructure\obj\Debug\net8.0\ResolveIT.Infrastructure.AssemblyInfo.cs
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Infrastructure\obj\Debug\net8.0\ResolveIT.Infrastructure.csproj.CoreCompileInputs.cache
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Infrastructure\obj\Debug\net8.0\ResolveI.5B49C11B.Up2Date
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Infrastructure\obj\Debug\net8.0\ResolveIT.Infrastructure.dll
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Infrastructure\obj\Debug\net8.0\refint\ResolveIT.Infrastructure.dll
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Infrastructure\obj\Debug\net8.0\ResolveIT.Infrastructure.pdb
+C:\Users\91759\OneDrive\Desktop\MISTU\MISTU\web development\DotNet\IT Service Management\src\ResolveIT.Infrastructure\obj\Debug\net8.0\ref\ResolveIT.Infrastructure.dll
+C:\Users\91759\AppData\Local\Temp\ResolveITBuild\ResolveIT.Infrastructure.deps.json
+C:\Users\91759\AppData\Local\Temp\ResolveITBuild\ResolveIT.Infrastructure.dll
+C:\Users\91759\AppData\Local\Temp\ResolveITBuild\ResolveIT.Infrastructure.pdb

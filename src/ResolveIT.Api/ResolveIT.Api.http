@@ -1,0 +1,28 @@
+@ResolveIT.Api_HostAddress = http://localhost:5084
+@reportFromUtc = 2026-11-10T00:00:00Z
+@reportToUtc = 2026-12-09T23:59:59Z
+@accessToken = replace-with-a-valid-jwt
+
+GET {{ResolveIT.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+### Get report metrics for a date range
+GET {{ResolveIT.Api_HostAddress}}/api/reports/summary?fromUtc={{reportFromUtc}}&toUtc={{reportToUtc}}
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+###
+
+### List the signed-in user's notifications
+GET {{ResolveIT.Api_HostAddress}}/api/notifications
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Mark one of the signed-in user's notifications as read
+@notificationId = replace-with-a-notification-guid
+PATCH {{ResolveIT.Api_HostAddress}}/api/notifications/{{notificationId}}/read
+Authorization: Bearer {{accessToken}}
+
+###

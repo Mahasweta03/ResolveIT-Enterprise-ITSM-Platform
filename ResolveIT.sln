@@ -1,0 +1,64 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{CB73C497-D8B9-4790-8368-FC02762C4DC1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ResolveIT.Api", "src\ResolveIT.Api\ResolveIT.Api.csproj", "{A54B49A1-1112-4B44-9F5F-C04C9EF1A9EF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ResolveIT.Application", "src\ResolveIT.Application\ResolveIT.Application.csproj", "{2913047B-459D-4768-8A5B-E2977DDAB10A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ResolveIT.Domain", "src\ResolveIT.Domain\ResolveIT.Domain.csproj", "{62E6D770-B968-4150-ADEC-3FFE2E7F4CF7}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ResolveIT.Infrastructure", "src\ResolveIT.Infrastructure\ResolveIT.Infrastructure.csproj", "{66FB6C0A-03F0-4919-8A5B-E7077CD05227}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{2310242E-7E3D-4126-B0F4-E831CAF06BE2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ResolveIT.UnitTests", "tests\ResolveIT.UnitTests\ResolveIT.UnitTests.csproj", "{E1083A78-F82C-4D6D-B2ED-EE8B6F441AC3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ResolveIT.IntegrationTests", "tests\ResolveIT.IntegrationTests\ResolveIT.IntegrationTests.csproj", "{72A91599-8DAD-4A86-9526-6FBE96C1B63E}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A54B49A1-1112-4B44-9F5F-C04C9EF1A9EF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A54B49A1-1112-4B44-9F5F-C04C9EF1A9EF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A54B49A1-1112-4B44-9F5F-C04C9EF1A9EF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A54B49A1-1112-4B44-9F5F-C04C9EF1A9EF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2913047B-459D-4768-8A5B-E2977DDAB10A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2913047B-459D-4768-8A5B-E2977DDAB10A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2913047B-459D-4768-8A5B-E2977DDAB10A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2913047B-459D-4768-8A5B-E2977DDAB10A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{62E6D770-B968-4150-ADEC-3FFE2E7F4CF7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{62E6D770-B968-4150-ADEC-3FFE2E7F4CF7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{62E6D770-B968-4150-ADEC-3FFE2E7F4CF7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{62E6D770-B968-4150-ADEC-3FFE2E7F4CF7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{66FB6C0A-03F0-4919-8A5B-E7077CD05227}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{66FB6C0A-03F0-4919-8A5B-E7077CD05227}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{66FB6C0A-03F0-4919-8A5B-E7077CD05227}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{66FB6C0A-03F0-4919-8A5B-E7077CD05227}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E1083A78-F82C-4D6D-B2ED-EE8B6F441AC3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E1083A78-F82C-4D6D-B2ED-EE8B6F441AC3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E1083A78-F82C-4D6D-B2ED-EE8B6F441AC3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E1083A78-F82C-4D6D-B2ED-EE8B6F441AC3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{72A91599-8DAD-4A86-9526-6FBE96C1B63E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{72A91599-8DAD-4A86-9526-6FBE96C1B63E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{72A91599-8DAD-4A86-9526-6FBE96C1B63E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{72A91599-8DAD-4A86-9526-6FBE96C1B63E}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{A54B49A1-1112-4B44-9F5F-C04C9EF1A9EF} = {CB73C497-D8B9-4790-8368-FC02762C4DC1}
+		{2913047B-459D-4768-8A5B-E2977DDAB10A} = {CB73C497-D8B9-4790-8368-FC02762C4DC1}
+		{62E6D770-B968-4150-ADEC-3FFE2E7F4CF7} = {CB73C497-D8B9-4790-8368-FC02762C4DC1}
+		{66FB6C0A-03F0-4919-8A5B-E7077CD05227} = {CB73C497-D8B9-4790-8368-FC02762C4DC1}
+		{E1083A78-F82C-4D6D-B2ED-EE8B6F441AC3} = {2310242E-7E3D-4126-B0F4-E831CAF06BE2}
+		{72A91599-8DAD-4A86-9526-6FBE96C1B63E} = {2310242E-7E3D-4126-B0F4-E831CAF06BE2}
+	EndGlobalSection
+EndGlobal
