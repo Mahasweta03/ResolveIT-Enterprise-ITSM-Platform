@@ -39,7 +39,6 @@ npm install
 npm run dev
 ```
 
-Development is configured to use the SQL Server instance `MAHASWETASAHA` with Windows authentication and the `ResolveIT_DB` database. On startup, the API applies the existing EF Core migrations. The Windows account running the API needs permission to connect to SQL Server and create or update schema objects.
 
 Configure the signing key and initial administrator in User Secrets before starting the API. Use a unique password that meets the Identity policy (12+ characters with upper/lowercase, a number, and a symbol):
 
@@ -86,7 +85,6 @@ The API applies migrations automatically at startup. To apply them manually, run
 dotnet ef database update --project src/ResolveIT.Infrastructure --startup-project src/ResolveIT.Api
 ```
 
-The Docker Compose setup creates `RsolveIT_DB_2` on SQL Server 2022. Copy `.env.example` to `.env`, replace the sample values, then start Compose. SQL data is stored in the named `resolveit-sql-data` volume.
 
 ## Docker
 
