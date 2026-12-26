@@ -1,1 +1,43 @@
+# Secrets and local configuration
 .env
+.env.*
+!.env.example
+*.pfx
+secrets.json
+
+# .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+coverage*.xml
+
+# Node
+node_modules/
+dist/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Local databases and service data. Do not add a bare "data/" rule: Windows ignores
+# case, so it would also match src/ResolveIT.Infrastructure/Data and its migrations.
+*.mdf
+*.ldf
+*.sqlite
+*.sqlite3
+/qdrant_storage/
+
+# Uploaded documents
+/ai-service/uploads/
+/uploads/

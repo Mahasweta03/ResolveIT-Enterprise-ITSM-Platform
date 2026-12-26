@@ -43,22 +43,25 @@ Development is configured to use the SQL Server instance `MAHASWETASAHA` with Wi
 
 Configure the signing key and initial administrator in User Secrets before starting the API. Use a unique password that meets the Identity policy (12+ characters with upper/lowercase, a number, and a symbol):
 
-The Development profile includes local seed accounts. Change them before sharing a development environment. Production does not use these Development settings.
+The Development profile lists the seed accounts below without passwords. An account is created only when you set its password in User Secrets. Production does not use these Development settings.
 
 The Development SQL Server connection and Docker Compose API are configured for `RsolveIT_DB_2`. EF Core applies the existing migrations to that database on API startup. The Compose SQL Server data is stored in the `resolveit-sql-data` volume so it survives container recreation.
 
-| Role | Email | Password |
-| --- | --- | --- |
-| Admin | `admin@resolveit.local` | `ResolveIT#2026!` |
-| Incident Manager | `manager@resolveit.local` | `ResolveIT#Mgr2026!` |
-| Support Engineer | `engineer@resolveit.local` | `ResolveIT#Eng2026!` |
-| Requester | `requester@resolveit.local` | `ResolveIT#Req2026!` |
+| Role | Email |
+| --- | --- |
+| Admin | `admin@resolveit.local` |
+| Incident Manager | `manager@resolveit.local` |
+| Support Engineer | `engineer@resolveit.local` |
+| Requester | `requester@resolveit.local` |
 
 ```powershell
 dotnet user-secrets init --project src/ResolveIT.Api/ResolveIT.Api.csproj
 dotnet user-secrets set "Jwt:Key" "<random-secret-at-least-32-bytes>" --project src/ResolveIT.Api/ResolveIT.Api.csproj
 dotnet user-secrets set "SeedAdmin:Email" "admin@resolveit.local" --project src/ResolveIT.Api/ResolveIT.Api.csproj
 dotnet user-secrets set "SeedAdmin:Password" "<your-strong-admin-password>" --project src/ResolveIT.Api/ResolveIT.Api.csproj
+dotnet user-secrets set "SeedUsers:0:Password" "<manager-password>" --project src/ResolveIT.Api/ResolveIT.Api.csproj
+dotnet user-secrets set "SeedUsers:1:Password" "<engineer-password>" --project src/ResolveIT.Api/ResolveIT.Api.csproj
+dotnet user-secrets set "SeedUsers:2:Password" "<requester-password>" --project src/ResolveIT.Api/ResolveIT.Api.csproj
 ```
 
 The configured seed account is created only when its email does not already exist. Existing Identity users and incident records remain in the same database. Admin-created accounts start inactive and receive a two-hour password setup link. In Development, the link is returned in the UI when SMTP is not configured. To send invitations and recovery emails, set `Email:From`, `Email:Smtp:Host`, `Email:Smtp:Port`, and optional `Email:Smtp:Username`, `Email:Smtp:Password`, and `Email:Smtp:EnableSsl` values in User Secrets or environment variables. Set `Client:BaseUrl` to the frontend's public URL when deploying.
@@ -106,6 +109,29 @@ docker compose down
 dotnet test ResolveIT.sln
 ```
 
+## AI service
+
+`ai-service/` is an internal FastAPI service, with Qdrant as its vector database. Browsers never call it: the ASP.NET Core API does, using a shared key. It has no AI features yet. Admins can check the connection at `GET /api/ai/status`.
+
+Docker Compose starts both services. Add `AI_SERVICE_API_KEY` and `QDRANT_API_KEY` to `.env` first.
+
+To use the Compose AI service from an API running outside Docker:
+
+```powershell
+docker compose up -d --build ai-service
+dotnet user-secrets set "AiService:Enabled" "true" --project src/ResolveIT.Api/ResolveIT.Api.csproj
+dotnet user-secrets set "AiService:ApiKey" "<AI_SERVICE_API_KEY from .env>" --project src/ResolveIT.Api/ResolveIT.Api.csproj
+```
+
+Run its tests with Python 3.11:
+
+```powershell
+cd ai-service
+py -3.11 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m pytest
+```
+
 ## Main APIs
 
 - `POST /api/auth/login`
@@ -120,4 +146,4 @@ dotnet test ResolveIT.sln
 
 ## Security
 
-Never commit production secrets. Use environment variables or a secret manager. JWT signing keys are required from User Secrets or a production secret store. The API stores its short-lived JWT in an HttpOnly cookie, and passwords are hashed by ASP.NET Core Identity. Roles are enforced on backend actions, not only in React.
+Never commit production secrets. See [docs/SECRET_ROTATION.md](docs/SECRET_ROTATION.md) for credentials that were committed earlier. Use environment variables or a secret manager. JWT signing keys are required from User Secrets or a production secret store. The API stores its short-lived JWT in an HttpOnly cookie, and passwords are hashed by ASP.NET Core Identity. Roles are enforced on backend actions, not only in React.

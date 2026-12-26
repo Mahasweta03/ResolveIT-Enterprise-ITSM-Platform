@@ -1,0 +1,10 @@
+.git
+.vscode
+**/.env
+**/.env.*
+**/bin
+**/obj
+**/node_modules
+**/dist
+ai-service
+resolveit-client

@@ -8,6 +8,7 @@ using ResolveIT.Domain.Entities;
 using ResolveIT.Api;
 using ResolveIT.Application;
 using ResolveIT.Application.Services;
+using ResolveIT.Api.Services;
 using ResolveIT.Infrastructure.Data;
 using Serilog;
 
@@ -88,6 +89,7 @@ builder.Services.AddScoped<IAuditLogService, ResolveIT.Infrastructure.Services.A
 builder.Services.AddScoped<IIncidentNotificationService, ResolveIT.Infrastructure.Services.IncidentNotificationService>();
 builder.Services.AddScoped<IIncidentWorkflowService, ResolveIT.Infrastructure.Services.IncidentWorkflowService>();
 builder.Services.AddScoped<IIncidentAssignmentService, ResolveIT.Infrastructure.Services.IncidentAssignmentService>();
+builder.Services.AddAiService(builder.Configuration);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddCors(o => o.AddPolicy("Client", p => p.WithOrigins("http://localhost:5173", "https://localhost:5173").AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
