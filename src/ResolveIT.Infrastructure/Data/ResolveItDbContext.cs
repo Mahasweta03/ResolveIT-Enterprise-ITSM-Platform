@@ -24,11 +24,19 @@ public class ResolveItDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<EscalationHistory> EscalationHistories => Set<EscalationHistory>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<AiFeedback> AIFeedback => Set<AiFeedback>();
+    public DbSet<AiRequestMetric> AIRequestMetrics => Set<AiRequestMetric>();
     public DbSet<ProblemRecord> ProblemRecords => Set<ProblemRecord>();
     public DbSet<ProblemIncidentLink> ProblemIncidentLinks => Set<ProblemIncidentLink>();
     public DbSet<ChangeRequest> ChangeRequests => Set<ChangeRequest>();
     public DbSet<ChangeApproval> ChangeApprovals => Set<ChangeApproval>();
     public DbSet<TicketSequence> TicketSequences => Set<TicketSequence>();
+    public DbSet<KnowledgeDocument> KnowledgeDocuments => Set<KnowledgeDocument>();
+    public DbSet<DocumentChunk> DocumentChunks => Set<DocumentChunk>();
+    public DbSet<AiIndexingJob> AIIndexingJobs => Set<AiIndexingJob>();
+    public DbSet<AiIndexedRecord> AIIndexedRecords => Set<AiIndexedRecord>();
+    public DbSet<AiConversation> AIConversations => Set<AiConversation>();
+    public DbSet<AiInvestigation> AIInvestigations => Set<AiInvestigation>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -43,6 +51,7 @@ public class ResolveItDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<EngineerTask>().Property(x => x.AssignedToUserId).HasMaxLength(450).IsRequired();
         builder.Entity<EngineerTask>().Property(x => x.CreatedByUserId).HasMaxLength(450).IsRequired();
         builder.Entity<EngineerTask>().HasOne(x => x.Incident).WithMany().HasForeignKey(x => x.IncidentId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<ProblemRecord>().Property(x => x.ApprovedByUserId).HasMaxLength(450);
         builder.Entity<ApplicationUser>().Property(x => x.DisplayName).HasMaxLength(200);
         builder.Entity<ApplicationUser>().Property(x => x.EmployeeId).HasMaxLength(100);
         builder.Entity<ApplicationUser>().Property(x => x.Department).HasMaxLength(120);

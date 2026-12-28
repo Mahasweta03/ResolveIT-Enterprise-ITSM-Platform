@@ -10,4 +10,8 @@ public sealed class AuditLog : BaseEntity
     public string EntityType { get; set; } = string.Empty;
     public string EntityId { get; set; } = string.Empty;
     public string? Details { get; set; }
+    /// <summary>Result of the access check. Only set for requests to AI features.</summary>
+    public string? Outcome { get; set; }
+    /// <summary>The trace ID of the request. The logs of the API and of the AI service contain the same ID.</summary>
+    public string? CorrelationId { get; set; }
 }

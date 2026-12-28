@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-export const api = axios.create({ baseURL: 'http://localhost:5156', withCredentials: true })
+export const api = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5156', withCredentials: true })
 
 export function getUserTimezone() {
   const rawUser = localStorage.getItem('resolveit-user')

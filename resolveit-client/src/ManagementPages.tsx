@@ -24,6 +24,8 @@ type Problem = {
   createdAtUtc: string
   updatedAtUtc: string
   incidentLinks: ProblemLink[]
+  isApproved: boolean
+  sharing: number
 }
 
 type ProblemForm = { title: string; description: string; rootCause: string; workaround: string; permanentSolution: string; status: number; ownerUserId: string }
@@ -627,6 +629,21 @@ export function ProblemManagement({ user }: { user: SessionUser }) {
     }
   }
 
+  const shareProblem = async (approved: boolean, sharing: number) => {
+    if (!selected) return
+    setSaving(true)
+    setError('')
+    try {
+      const { data } = await api.put(`/api/problems/${selected.id}/sharing`, { approved, sharing })
+      setProblems(current => current.map(problem => problem.id === data.id ? { ...problem, isApproved: data.isApproved, sharing: data.sharing, updatedAtUtc: data.updatedAtUtc } : problem))
+      setSuccess(approved ? 'Problem record approved for AI answers.' : 'Approval removed.')
+    } catch (requestError) {
+      setError(errorMessage(requestError, 'Could not change the approval.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return <div className="content management-page">
     <div className="management-heading">
       <div><p className="management-eyebrow">SERVICE MANAGEMENT / ROOT CAUSE</p><h1>Problem Management</h1><p>Investigate recurring incidents and track permanent fixes.</p></div>
@@ -667,6 +684,15 @@ export function ProblemManagement({ user }: { user: SessionUser }) {
                   ? <select disabled={!canEdit} value={editForm.ownerUserId} onChange={event => setEditForm(current => ({ ...current, ownerUserId: event.target.value }))}><option value="">Unassigned</option>{users.map(item => <option key={item.id} value={item.id}>{item.displayName}</option>)}</select>
                   : <input readOnly value={selected.ownerUserId ? userById.get(selected.ownerUserId) || selected.ownerUserId : 'Unassigned'}/>}</label>
               </div>
+              {canViewUsers && <div className="problem-linked-incidents problem-sharing"><div><h3>Use in AI answers</h3></div>
+                <p>{selected.isApproved ? `Approved for ${selected.sharing === 1 ? 'all support staff, across teams' : 'managers and admins'}. Changing the content removes the approval.`
+                  : selected.status < 2 ? 'Can be approved once the problem is a known error, resolved or closed.' : 'Not approved. AI answers do not use this record.'}</p>
+                {selected.status >= 2 && <div className="problem-sharing-actions">
+                  {!(selected.isApproved && selected.sharing === 1) && <button type="button" disabled={saving} onClick={() => void shareProblem(true, 1)}>Approve for All Staff</button>}
+                  {!(selected.isApproved && selected.sharing === 0) && <button type="button" disabled={saving} onClick={() => void shareProblem(true, 0)}>Approve for Managers</button>}
+                  {selected.isApproved && <button type="button" disabled={saving} onClick={() => void shareProblem(false, selected.sharing)}>Remove Approval</button>}
+                </div>}
+              </div>}
               <div className="problem-linked-incidents"><div><h3>Linked incidents</h3><span>{selected.incidentLinks.length}</span></div>
                 {selected.incidentLinks.length === 0 ? <p>No incidents are linked to this problem record.</p>
                   : <div className="problem-ticket-list">{selected.incidentLinks.map(link => <span key={link.id}><Ticket size={14}/>{linkTicket(link.incidentId)}</span>)}</div>}

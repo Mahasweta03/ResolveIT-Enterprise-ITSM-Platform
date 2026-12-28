@@ -1080,3 +1080,20 @@
     margin: auto 0;
   }
 }
+
+.problem-sharing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 9px;
+}
+
+.problem-sharing-actions button {
+  padding: 6px 10px;
+  border: 1px solid #d7e1ef;
+  border-radius: 6px;
+  background: #fff;
+  color: #34445a;
+  font-size: 10px;
+  cursor: pointer;
+}

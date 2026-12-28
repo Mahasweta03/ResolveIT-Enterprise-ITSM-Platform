@@ -1,11 +1,23 @@
+# Keeps the logs of each container below 50 MB.
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
 services:
   sqlserver:
+    <<: *service
     image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
+      # The Developer edition may not be used in production.
+      MSSQL_PID: "${MSSQL_PID:-Developer}"
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}"
     ports:
-      - "1433:1433"
+      - "127.0.0.1:${SQL_PORT:-1433}:1433"
     volumes:
       - resolveit-sql-data:/var/opt/mssql
     healthcheck:
@@ -13,7 +25,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+      start_period: 30s
   api:
+    <<: *service
     build: .
     environment:
       ASPNETCORE_URLS: "http://+:8080"
@@ -21,34 +35,75 @@ services:
       Jwt__Key: "${RESOLVEIT_JWT_KEY:?Set RESOLVEIT_JWT_KEY in .env}"
       SeedAdmin__Email: "admin@resolveit.local"
       SeedAdmin__Password: "${RESOLVEIT_ADMIN_PASSWORD:?Set RESOLVEIT_ADMIN_PASSWORD in .env}"
+      # Optional test accounts. Each one is created only if it has a password here and does not exist yet.
+      SeedUsers__0__Email: "manager@resolveit.local"
+      SeedUsers__0__DisplayName: "ResolveIT Incident Manager"
+      SeedUsers__0__Role: "IncidentManager"
+      SeedUsers__0__Password: "${SEED_MANAGER_PASSWORD:-}"
+      SeedUsers__1__Email: "engineer@resolveit.local"
+      SeedUsers__1__DisplayName: "ResolveIT Support Engineer"
+      SeedUsers__1__Role: "SupportEngineer"
+      SeedUsers__1__Password: "${SEED_ENGINEER_PASSWORD:-}"
+      SeedUsers__2__Email: "requester@resolveit.local"
+      SeedUsers__2__DisplayName: "ResolveIT Requester"
+      SeedUsers__2__Role: "Requester"
+      SeedUsers__2__Password: "${SEED_REQUESTER_PASSWORD:-}"
       AiService__Enabled: "${AI_SERVICE_ENABLED:-true}"
       AiService__BaseUrl: "http://ai-service:8000"
       AiService__ApiKey: "${AI_SERVICE_API_KEY:?Set AI_SERVICE_API_KEY in .env}"
+      # "Find Similar" leaves out weaker matches. The right value depends on the embedding model.
+      SimilarIncidents__MinimumSimilarity: "${SIMILAR_INCIDENTS_MINIMUM:-0.7}"
+      KnowledgeBase__StoragePath: "/data/documents"
+      # The address of the website, used in emails.
+      Client__BaseUrl: "${CLIENT_URL:-http://localhost:5173}"
+      Email__From: "${EMAIL_FROM:-}"
+      Email__Smtp__Host: "${SMTP_HOST:-}"
+      Email__Smtp__Port: "${SMTP_PORT:-587}"
+      # Only for a mail server on this computer, such as the test inbox.
+      Email__Smtp__EnableSsl: "${SMTP_SSL:-true}"
+      Email__Smtp__Username: "${SMTP_USERNAME:-}"
+      Email__Smtp__Password: "${SMTP_PASSWORD:-}"
+    volumes:
+      - knowledge-documents:/data/documents
+      - api-keys:/home/app/.aspnet/DataProtection-Keys
     ports:
-      - "5156:8080"
+      - "127.0.0.1:${API_PORT:-5156}:8080"
     depends_on:
       sqlserver:
         condition: service_healthy
   client:
+    <<: *service
     build: ./resolveit-client
     ports:
-      - "5173:80"
+      - "127.0.0.1:${CLIENT_PORT:-5173}:80"
     depends_on:
-      - api
-  # Bound to 127.0.0.1 so an API running outside Docker can use them, but the network cannot.
+      api:
+        condition: service_healthy
+  # All ports are bound to 127.0.0.1. Publish the website through a proxy with HTTPS, see docs/DEPLOYMENT.md.
   ai-service:
+    <<: *service
     build: ./ai-service
     environment:
       ENVIRONMENT: "production"
       API_KEY: "${AI_SERVICE_API_KEY:?Set AI_SERVICE_API_KEY in .env}"
       QDRANT_URL: "http://qdrant:6333"
       QDRANT_API_KEY: "${QDRANT_API_KEY:?Set QDRANT_API_KEY in .env}"
+      # Writes the answers: groq (LLM_API_KEY) or openai (OPENAI_API_KEY). Search works without it.
+      LLM_PROVIDER: "${LLM_PROVIDER:-groq}"
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_MODEL: "${LLM_MODEL:-}"
+      # Search: local (a model inside this service) or openai.
+      EMBEDDING_PROVIDER: "${EMBEDDING_PROVIDER:-local}"
+      EMBEDDING_MODEL: "${EMBEDDING_MODEL:-}"
+      EMBEDDING_DIMENSIONS: "${EMBEDDING_DIMENSIONS:-0}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
     ports:
       - "127.0.0.1:${AI_SERVICE_PORT:-8000}:8000"
     depends_on:
       qdrant:
         condition: service_healthy
   qdrant:
+    <<: *service
     image: qdrant/qdrant:v1.21.0
     environment:
       QDRANT__SERVICE__API_KEY: "${QDRANT_API_KEY:?Set QDRANT_API_KEY in .env}"
@@ -65,8 +120,19 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+  # Test inbox: catches all email and delivers none. Starts only with COMPOSE_PROFILES=test-mail in .env.
+  mailpit:
+    <<: *service
+    profiles: ["test-mail"]
+    image: axllent/mailpit:v1.35.1
+    environment:
+      MP_MAX_MESSAGES: "200"
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
 
 volumes:
   resolveit-sql-data:
     name: resolveit-sql-data
   qdrant-data:
+  knowledge-documents:
+  api-keys:

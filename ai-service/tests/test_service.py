@@ -122,3 +122,32 @@ def test_startup_requires_a_strong_key(monkeypatch, key):
     with pytest.raises(ValidationError) as error:
         Settings(_env_file=None, **values)
     assert "too-short" not in str(error.value)
+
+
+def test_usage_is_added_up_for_each_request_and_returned_as_numbers():
+    import asyncio
+
+    from starlette.applications import Starlette
+    from starlette.responses import PlainTextResponse
+    from starlette.routing import Route
+
+    from app.middleware import RequestIDMiddleware
+    from app.utils import usage
+
+    async def work(_request):
+        usage.add(input_tokens=5, language_model_calls=1)
+        with pytest.raises(RuntimeError):
+            async with usage.timed("embedding_ms"):
+                await asyncio.sleep(0.03)
+                raise RuntimeError
+        usage.add(input_tokens=2)
+        return PlainTextResponse("ok")
+
+    app = Starlette(routes=[Route("/", work)])
+    app.add_middleware(RequestIDMiddleware)
+    client = TestClient(app)
+    for _ in range(2):  # The second request starts at zero again.
+        used = json.loads(client.get("/").headers["X-AI-Usage"])
+        assert (used["input_tokens"], used["language_model_calls"], used["output_tokens"]) == (7, 1, 0)
+        assert used["embedding_ms"] >= 20
+    usage.add(input_tokens=1)  # Outside a request, nothing happens.

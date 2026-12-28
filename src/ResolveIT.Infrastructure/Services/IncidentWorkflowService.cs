@@ -48,6 +48,8 @@ public sealed class IncidentWorkflowService(ResolveItDbContext db, IIncidentNoti
                 Category = category.CategoryName,
                 CategoryRecord = category,
                 Priority = request.Priority,
+                Application = Optional(request.Application),
+                ErrorMessage = Optional(request.ErrorMessage),
                 CreatedByUserId = actorUserId,
                 TeamId = request.TeamId,
                 Status = IncidentStatus.New,
@@ -87,4 +89,6 @@ public sealed class IncidentWorkflowService(ResolveItDbContext db, IIncidentNoti
             TicketNumberLock.Release();
         }
     }
+
+    private static string? Optional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

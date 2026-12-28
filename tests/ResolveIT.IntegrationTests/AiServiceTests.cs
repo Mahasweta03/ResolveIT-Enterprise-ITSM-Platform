@@ -42,6 +42,102 @@ public sealed class AiServiceTests(TestApplicationFactory factory) : IClassFixtu
     }
 
     [Fact]
+    public async Task Client_sends_a_document_and_reads_chunks_or_the_rejection_reason()
+    {
+        HttpRequestMessage? sent = null;
+        string? body = null;
+        var client = CreateClient(async (request, cancellation) =>
+        {
+            sent = request;
+            body = await request.Content!.ReadAsStringAsync(cancellation);
+            return Respond(HttpStatusCode.OK, """{"page_count":3,"character_count":4,"metadata":{"title":"T","author":null},"chunks":[{"index":0,"text":"text","page_number":2,"metadata":{"section":"S","page_end":3,"character_count":4}}]}""");
+        });
+        var document = await client.ExtractDocumentAsync(new MemoryStream("file"u8.ToArray()), ResolveIT.Domain.Enums.KnowledgeFileType.Pdf);
+        Assert.Equal("http://ai.test/api/v1/documents/extract?file_type=pdf", sent!.RequestUri!.ToString());
+        Assert.Equal("file", body);
+        Assert.Equal(3, document.PageCount);
+        Assert.Equal(new ExtractedChunk(0, "text", 2, new("S", 3, 4)), Assert.Single(document.Chunks));
+
+        client = CreateClient((_, _) => Task.FromResult(Respond(HttpStatusCode.UnprocessableEntity,
+            """{"error":"document_error","message":"The file is damaged."}""")));
+        var error = await Assert.ThrowsAsync<AiServiceException>(() =>
+            client.ExtractDocumentAsync(new MemoryStream(), ResolveIT.Domain.Enums.KnowledgeFileType.Pdf));
+        Assert.Equal(AiServiceFailure.DocumentRejected, error.Failure);
+        Assert.Equal("The file is damaged.", error.UserMessage);
+    }
+
+    [Fact]
+    public async Task Client_uses_the_index_contract_and_reads_the_outage_reason()
+    {
+        var (id, chunk, vector) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var requests = new List<(string Call, string Body)>();
+        var responses = new Queue<HttpResponseMessage>([
+            Respond(HttpStatusCode.OK, $$"""{"embedding_model":"m@2","vectors":[{"chunk_id":"{{chunk}}","vector_id":"{{vector}}"}],"embedded_count":1,"reused_count":0}"""),
+            Respond(HttpStatusCode.OK, $$"""{"embedding_model":"m@2","documents":{"{{id}}":1},"outdated_document_ids":["{{chunk}}"]}"""),
+            Respond(HttpStatusCode.OK, $$"""{"embedding_model":"m@2","hits":[{"source_type":"incident","vector_id":"{{vector}}","document_id":"{{id}}","chunk_id":"{{chunk}}","score":0.5}]}"""),
+            new HttpResponseMessage(HttpStatusCode.NoContent),
+            Respond(HttpStatusCode.ServiceUnavailable, """{"error":"dependency_error","message":"No quota."}""")]);
+        var client = CreateClient(async (request, cancellation) =>
+        {
+            requests.Add(($"{request.Method} {request.RequestUri!.AbsolutePath}",
+                request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellation)));
+            return responses.Dequeue();
+        });
+
+        var indexed = await client.IndexDocumentAsync(id, new(new("T", "pdf", id, "Network", null, null, "Approved", "StaffOnly"), [new(chunk, 0, "text", 4)]));
+        Assert.Equal(new IndexedVector(chunk, vector), Assert.Single(indexed.Vectors));
+        Assert.Contains("\"approval_status\":\"Approved\"", requests[0].Body);
+        Assert.Contains("\"page_number\":4", requests[0].Body);
+        var summary = await client.GetIndexSummaryAsync();
+        Assert.Equal((1, chunk), (summary.Documents[id], Assert.Single(summary.OutdatedDocumentIds)));
+        Assert.Equal(new VectorSearchHit(vector, "incident", id, chunk, 0.5), Assert.Single(await client.SearchIndexAsync(new("q", 5, ["AllEmployees"], null, new(TeamIds: [id])))));
+        Assert.Contains("\"access_levels\":[\"AllEmployees\"]", requests[2].Body);
+        Assert.Equal(id, JsonDocument.Parse(requests[2].Body).RootElement.GetProperty("incidents").GetProperty("team_ids")[0].GetGuid());
+        await client.DeleteIndexedDocumentAsync(id);
+        Assert.Equal([$"PUT /api/v1/index/documents/{id}", "GET /api/v1/index/documents", "POST /api/v1/index/search",
+            $"DELETE /api/v1/index/documents/{id}"], requests.Select(request => request.Call));
+
+        var error = await Assert.ThrowsAsync<AiServiceException>(() => client.DeleteIndexedDocumentAsync(id));
+        Assert.Equal((AiServiceFailure.DependencyUnavailable, "No quota."), (error.Failure, error.UserMessage));
+    }
+
+    [Fact]
+    public async Task Client_records_speed_tokens_and_failures_but_not_abandoned_calls()
+    {
+        var recorder = new ListRecorder();
+        var respond = (string usage) =>
+        {
+            var response = Respond(HttpStatusCode.OK, """{"question":"q","search_query":"q"}""");
+            response.Headers.Add("X-AI-Usage", usage);
+            return Task.FromResult(response);
+        };
+        var client = CreateClient((_, _) => respond("""{"embedding_ms":1,"embedding_tokens":2,"vector_search_ms":3,"language_model_ms":4,"language_model_calls":5,"input_tokens":6,"output_tokens":7}"""), recorder);
+        await client.UnderstandAsync(new("secret question", []));
+        var metric = Assert.Single(recorder.Items);
+        Assert.Equal((AiOperations.Understand, null, 1, 2, 3), (metric.Operation, metric.Failure, metric.EmbeddingMs, metric.EmbeddingTokens, metric.VectorSearchMs));
+        Assert.Equal((4, 5, 6, 7), (metric.LanguageModelMs, metric.LanguageModelCalls, metric.InputTokens, metric.OutputTokens));
+        Assert.NotEmpty(metric.CorrelationId!);
+        Assert.DoesNotContain("secret", JsonSerializer.Serialize(metric));
+
+        await CreateClient((_, _) => respond("broken"), recorder).UnderstandAsync(new("q", []));
+        Assert.Equal((null, null), (recorder.Items[1].Failure, recorder.Items[1].InputTokens));
+        await Assert.ThrowsAsync<AiServiceException>(() => CreateClient(NeverRespond, recorder).SearchIndexAsync(new("q", 1, [], null)));
+        Assert.Equal((AiOperations.Search, "TimedOut"), (recorder.Items[2].Operation, recorder.Items[2].Failure));
+        Assert.InRange(recorder.Items[2].DurationMs, 900, 10_000);
+
+        using var cancellation = new CancellationTokenSource(50);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => CreateClient(NeverRespond, recorder).SearchIndexAsync(new("q", 1, [], null), cancellation.Token));
+        await Assert.ThrowsAsync<AiServiceException>(() => CreateClient((_, _) => throw new HttpRequestException("x"), recorder).GetStatusAsync());
+        Assert.Equal(3, recorder.Items.Count); // Status checks are not measured either.
+    }
+
+    private sealed class ListRecorder : IAiMetricsRecorder
+    {
+        public List<ResolveIT.Domain.Entities.AiRequestMetric> Items { get; } = [];
+        public Task RecordAsync(ResolveIT.Domain.Entities.AiRequestMetric metric) { Items.Add(metric); return Task.CompletedTask; }
+    }
+
+    [Fact]
     public async Task Client_maps_connection_failure()
     {
         var client = CreateClient((_, _) => throw new HttpRequestException("refused"));
@@ -93,7 +189,7 @@ public sealed class AiServiceTests(TestApplicationFactory factory) : IClassFixtu
         Assert.Equal("Disabled", body.GetProperty("failure").GetString());
     }
 
-    private static IAiServiceClient CreateClient(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> respond)
+    private static IAiServiceClient CreateClient(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> respond, IAiMetricsRecorder? metrics = null)
     {
         // Built through the real registration, so its base address, key and timeout are what gets tested.
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -104,6 +200,7 @@ public sealed class AiServiceTests(TestApplicationFactory factory) : IClassFixtu
             ["AiService:TimeoutSeconds"] = "1"
         }).Build();
         var services = new ServiceCollection().AddLogging().AddAiService(configuration);
+        if (metrics is not null) services.AddSingleton(metrics);
         services.ConfigureHttpClientDefaults(http => http.ConfigurePrimaryHttpMessageHandler(() => new StubHandler(respond)));
         return services.BuildServiceProvider().GetRequiredService<IAiServiceClient>();
     }

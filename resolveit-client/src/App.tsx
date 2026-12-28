@@ -2,12 +2,18 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Activity, ArrowLeft, Bell, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, Clock3, Download, FileBarChart, LayoutDashboard, ListFilter, LogOut, Plus, Search, Settings, ShieldCheck, Ticket, TrendingUp, Users, Wrench, FolderKanban, RefreshCw } from 'lucide-react'
+import { Activity, ArrowLeft, Bell, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, Clock3, Download, FileBarChart, LayoutDashboard, Lightbulb, ListFilter, LogOut, Plus, Search, Settings, ShieldCheck, Sparkles, Ticket, TrendingUp, Users, Wrench, FolderKanban, RefreshCw } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api, getUserTimezone } from './api'
 import { ChangeManagement, SystemSettings, UserProfile } from './AdditionalPages'
 import { ProblemManagement, TeamManagement, UserManagement } from './ManagementPages'
 import { Reports } from './Reports'
+import { KnowledgeBase } from './KnowledgeBase'
+import { Assistant } from './Assistant'
+import { Intelligence } from './Intelligence'
+import { AiMonitoring } from './AiMonitoring'
+import { Investigation } from './Investigation'
+import { DemoBadge, SimilarIncidents } from './SimilarIncidents'
 import { RequesterDashboard, RequesterIncidents, RequesterIncidentDetail, RequesterProfile, RequesterCreateIncident } from './RequesterPortal'
 import { EngineerDashboard, EngineerAssignedIncidents, EngineerTeamIncidents, EngineerPendingTasks, EngineerWorkNotes, EngineerPerformance, EngineerProfile } from './SupportEngineerPortal'
 import { ManagerDashboard, ManagerUnassignedIncidents, ManagerAssignmentConsole, ManagerTeamMonitoring, ManagerEscalations, ManagerProfile } from './ManagerPages'
@@ -50,6 +56,11 @@ type IncidentDetailsRecord = {
   createdAtUtc: string
   resolvedAtUtc: string | null
   resolutionSummary: string | null
+  application: string | null
+  errorMessage: string | null
+  rootCause: string | null
+  troubleshootingSteps: string | null
+  isDemoData: boolean
   sla: {
     responseDeadlineUtc: string
     resolutionDeadlineUtc: string
@@ -139,6 +150,9 @@ const nav = [
   { to: '/users', label: 'Users', icon: Wrench, roles: operationalRoles },
   { to: '/sla/policies', label: 'SLA Policies', icon: ShieldCheck, roles: internalRoles },
   { to: '/reports', label: 'Reports', icon: FileBarChart, roles: operationalRoles },
+  { to: '/intelligence', label: 'AI Intelligence', icon: Lightbulb, roles: internalRoles },
+  { to: '/assistant', label: 'AI Assistant', icon: Sparkles, roles: allRoles },
+  { to: '/knowledge', label: 'Knowledge Base', icon: BookOpen, roles: allRoles },
 ]
 
 function AccessDenied() {
@@ -181,12 +195,16 @@ function ForgotPassword() {
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     setError('')
+    setMessage('')
     setResetUrl('')
     try {
       const { data } = await api.post('/api/auth/forgot-password', { email })
       setMessage(data.message)
       if (data.developmentResetUrl) setResetUrl(data.developmentResetUrl)
-    } catch { setError('Password recovery could not be started. Try again later.') }
+    } catch (requestError) {
+      const responseMessage = axios.isAxiosError(requestError) && requestError.response?.data?.message
+      setError(typeof responseMessage === 'string' ? responseMessage : 'Password recovery could not be started. Try again later.')
+    }
   }
   return <div className="login-page"><form className="login-card" onSubmit={submit}>
     <div className="brand-mark">R</div><h1>Reset password</h1><p>Enter your account email. If it matches an active account, we will send recovery instructions.</p>
@@ -302,10 +320,14 @@ function getPageHeading(pathname: string, user: User) {
       : hasAnyRole(user, ['IncidentManager'])
         ? { title: 'Manager Profile', subtitle: 'Incident Operations · Escalation thresholds and account security' }
         : { title: 'User Profile', subtitle: 'Account details, preferences, and active session management' }
+  if (pathname === '/intelligence') return { title: 'AI Intelligence', subtitle: 'Recurring issues, causes and proven solutions in the incidents you have access to' }
+  if (pathname.startsWith('/assistant')) return { title: 'AI Knowledge Assistant', subtitle: 'Answers with sources from the knowledge you have access to' }
+  if (pathname === '/knowledge') return { title: 'Knowledge Base', subtitle: 'Support documents, guides, and procedures' }
   if (pathname === '/settings') return { title: 'System Settings', subtitle: 'Manage your application and display preferences' }
   if (pathname === '/admin/roles') return { title: 'Role Management', subtitle: 'Review role membership and effective access policies' }
   if (pathname === '/admin/create-user') return { title: 'Create User', subtitle: 'Provision a new employee or IT support account' }
   if (pathname === '/admin/job-categories') return { title: 'Incident Categories', subtitle: 'Configure incident classification and support routing' }
+  if (pathname === '/admin/ai-monitoring') return { title: 'AI Monitoring', subtitle: 'Use, speed, failures and feedback of the AI features' }
   if (pathname === '/admin/audit') return { title: 'Audit History', subtitle: 'Recorded incident activity and ticket changes' }
   return { title: 'ResolveIT', subtitle: 'IT Service Management' }
 }
@@ -422,7 +444,11 @@ function Shell({ user, onLogout, children }: { user: User; onLogout: () => void;
           <NavLink to="/teams"><Users size={17}/><span className="nav-label">Team Management</span></NavLink>
           <NavLink to="/admin/job-categories"><FolderKanban size={17}/><span className="nav-label">Incident Categories</span></NavLink>
           <span className="nav-section">Governance</span>
+          <NavLink to="/intelligence"><Lightbulb size={17}/><span className="nav-label">AI Intelligence</span></NavLink>
+          <NavLink to="/assistant"><Sparkles size={17}/><span className="nav-label">AI Assistant</span></NavLink>
+          <NavLink to="/knowledge"><BookOpen size={17}/><span className="nav-label">Knowledge Base</span></NavLink>
           <NavLink to="/settings"><Settings size={17}/><span className="nav-label">System Settings</span></NavLink>
+          <NavLink to="/admin/ai-monitoring"><TrendingUp size={17}/><span className="nav-label">AI Monitoring</span></NavLink>
           <NavLink to="/admin/audit"><Activity size={17}/><span className="nav-label">Audit History</span></NavLink>
           <NavLink to="/profile"><Users size={17}/><span className="nav-label">Profile</span></NavLink>
         </> : managerOnly ? <><span className="nav-section">Queue &amp; Triage</span>
@@ -435,6 +461,9 @@ function Shell({ user, onLogout, children }: { user: User; onLogout: () => void;
           <NavLink to="/sla"><ShieldCheck size={17}/><span className="nav-label">SLA Monitoring</span></NavLink>
           <NavLink to="/manager/escalations"><CircleAlert size={17}/><span className="nav-label">Escalations</span>{managerEscalationCount!==null&&managerEscalationCount>0&&<span className="nav-badge">{managerEscalationCount}</span>}</NavLink>
           <NavLink to="/reports"><FileBarChart size={17}/><span className="nav-label">Reports</span></NavLink>
+          <NavLink to="/intelligence"><Lightbulb size={17}/><span className="nav-label">AI Intelligence</span></NavLink>
+          <NavLink to="/assistant"><Sparkles size={17}/><span className="nav-label">AI Assistant</span></NavLink>
+          <NavLink to="/knowledge"><BookOpen size={17}/><span className="nav-label">Knowledge Base</span></NavLink>
           <NavLink to="/profile"><Users size={17}/><span className="nav-label">Profile</span></NavLink>
         </> : engineerOnly ? <><span className="nav-section">My Queue</span>
           <NavLink to="/" end><LayoutDashboard size={17}/><span className="nav-label">Dashboard</span></NavLink>
@@ -442,6 +471,9 @@ function Shell({ user, onLogout, children }: { user: User; onLogout: () => void;
           <NavLink to="/teams"><Users size={17}/><span className="nav-label">Team Incidents</span></NavLink>
           <NavLink to="/engineer/tasks"><Wrench size={17}/><span className="nav-label">Pending Tasks</span>{engineerPendingCount !== null && engineerPendingCount > 0 && <span className="nav-badge engineer-task-badge">{engineerPendingCount}</span>}</NavLink>
           <NavLink to="/engineer/notes"><FileBarChart size={17}/><span className="nav-label">Work Notes</span></NavLink>
+          <NavLink to="/intelligence"><Lightbulb size={17}/><span className="nav-label">AI Intelligence</span></NavLink>
+          <NavLink to="/assistant"><Sparkles size={17}/><span className="nav-label">AI Assistant</span></NavLink>
+          <NavLink to="/knowledge"><BookOpen size={17}/><span className="nav-label">Knowledge Base</span></NavLink>
           <span className="nav-section">Personal</span>
           <NavLink to="/engineer/performance"><TrendingUp size={17}/><span className="nav-label">My Performance</span></NavLink>
           <NavLink to="/profile"><Users size={17}/><span className="nav-label">Profile</span></NavLink>
@@ -449,6 +481,8 @@ function Shell({ user, onLogout, children }: { user: User; onLogout: () => void;
           <NavLink to="/" end><LayoutDashboard size={17}/><span className="nav-label">Dashboard</span></NavLink>
           <NavLink to="/incidents/new"><Plus size={17}/><span className="nav-label">Create Incident</span></NavLink>
           <NavLink to="/incidents"><Ticket size={17}/><span className="nav-label">My Incidents</span>{activeIncidentCount !== null && activeIncidentCount > 0 && <span className="nav-badge requester-nav-badge">{activeIncidentCount}</span>}</NavLink>
+          <NavLink to="/assistant"><Sparkles size={17}/><span className="nav-label">AI Assistant</span></NavLink>
+          <NavLink to="/knowledge"><BookOpen size={17}/><span className="nav-label">Knowledge Base</span></NavLink>
           <NavLink to="/profile"><Users size={17}/><span className="nav-label">Profile</span></NavLink>
         </> : <><span className="nav-section">Operations</span>
           {nav.slice(0, 5).filter(item => hasAnyRole(user, item.roles)).map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} end={to === '/' || to === '/sla'}>
@@ -1081,6 +1115,7 @@ function IncidentDetails({ user }: { user: User }) {
   const [teamMembersError, setTeamMembersError] = useState('')
   const [resolutionSummaryDraft, setResolutionSummaryDraft] = useState('')
   const [showResolutionForm, setShowResolutionForm] = useState(false)
+  const [technicalDraft, setTechnicalDraft] = useState({ application: '', errorMessage: '', rootCause: '', troubleshootingSteps: '' })
 
   const roles = user.roles ?? []
   const canManageAssignments = roles.includes('Admin') || roles.includes('Administrator') || roles.includes('IncidentManager')
@@ -1190,8 +1225,9 @@ function IncidentDetails({ user }: { user: User }) {
     setActionError('')
     setActionSuccess('')
     try {
-      await api.post(`/api/incidents/${id}/resolve`, { resolutionSummary: summary })
+      await api.post(`/api/incidents/${id}/resolve`, { resolutionSummary: summary, ...technicalDraft })
       setResolutionSummaryDraft('')
+      setTechnicalDraft({ application: '', errorMessage: '', rootCause: '', troubleshootingSteps: '' })
       setShowResolutionForm(false)
       await refresh()
       setActionSuccess('Incident resolved.')
@@ -1260,7 +1296,7 @@ function IncidentDetails({ user }: { user: User }) {
     <div className="incident-detail-heading">
       <button type="button" className="incident-back-button" onClick={() => navigate('/incidents')}><ArrowLeft size={14}/>Incidents</button>
       <div className="incident-detail-title">
-        <div className="incident-detail-meta"><span>{item.ticketNumber}</span><span className={`priority-pill priority-pill-${item.priority}`}>{priorityLabel(item.priority)}</span><span className={`incident-status-pill status-${item.status}`}>{statusLabel(item.status)}</span></div>
+        <div className="incident-detail-meta"><span>{item.ticketNumber}</span><span className={`priority-pill priority-pill-${item.priority}`}>{priorityLabel(item.priority)}</span><span className={`incident-status-pill status-${item.status}`}>{statusLabel(item.status)}</span>{item.isDemoData && <DemoBadge/>}</div>
         <h1>{item.title}</h1>
       </div>
       <div className="incident-detail-actions">
@@ -1276,6 +1312,11 @@ function IncidentDetails({ user }: { user: User }) {
       <h2>Resolution Summary</h2>
       <p>Describe the fix and verification. This summary will be visible to the requester.</p>
       <textarea aria-label="Resolution summary" value={resolutionSummaryDraft} onChange={event => setResolutionSummaryDraft(event.target.value)} minLength={3} maxLength={8000} required/>
+      <p>Optional details for staff. They help to find this incident when a similar one is reported.</p>
+      <label>Application<input value={technicalDraft.application} maxLength={120} onChange={event => setTechnicalDraft(current => ({ ...current, application: event.target.value }))}/></label>
+      <label>Error message<textarea value={technicalDraft.errorMessage} maxLength={4000} onChange={event => setTechnicalDraft(current => ({ ...current, errorMessage: event.target.value }))}/></label>
+      <label>Root cause<textarea value={technicalDraft.rootCause} maxLength={4000} onChange={event => setTechnicalDraft(current => ({ ...current, rootCause: event.target.value }))}/></label>
+      <label>Troubleshooting steps<textarea value={technicalDraft.troubleshootingSteps} maxLength={8000} onChange={event => setTechnicalDraft(current => ({ ...current, troubleshootingSteps: event.target.value }))}/></label>
       <button type="button" className="incident-save-assignment" disabled={Boolean(savingAction)} onClick={() => { setShowResolutionForm(false); setResolutionSummaryDraft('') }}>Cancel</button>
       <button type="submit" className="primary" disabled={Boolean(savingAction) || resolutionSummaryDraft.trim().length < 3}>{savingAction === 'resolve' ? 'Resolving…' : 'Confirm Resolution'}</button>
     </form>}
@@ -1288,6 +1329,13 @@ function IncidentDetails({ user }: { user: User }) {
         {item.status === 4 && item.resolutionSummary && <section className="incident-detail-card incident-description-card">
           <h2>Resolution Summary</h2><p>{item.resolutionSummary}</p>
         </section>}
+        {(item.application || item.errorMessage || item.rootCause || item.troubleshootingSteps) && <section className="incident-detail-card incident-technical">
+          <h2>Technical Details</h2>
+          <dl>{([['Application', item.application], ['Error message', item.errorMessage], ['Root cause', item.rootCause], ['Troubleshooting steps', item.troubleshootingSteps]] as const)
+            .filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        </section>}
+        {canChangeStatus && <Investigation key={`ai-${item.id}`} incidentId={item.id}/>}
+        {canChangeStatus && <SimilarIncidents key={item.id} incidentId={item.id}/>}
         <section className="incident-detail-card incident-comments-card">
           <div className="incident-comment-tabs" role="tablist" aria-label="Incident comments">
             <button type="button" role="tab" aria-selected={activeCommentTab === 'public'} className={activeCommentTab === 'public' ? 'active' : ''} onClick={() => setActiveCommentTab('public')}>Public Comments ({publicComments.length})</button>
@@ -1654,10 +1702,14 @@ function App() {
     <Route path="/teams" element={<RoleRoute user={auth} roles={[...operationalRoles,'SupportEngineer']}>{engineerOnly ? <EngineerTeamIncidents user={auth}/> : managerOnly ? <ManagerTeamMonitoring/> : <TeamManagement user={auth}/>}</RoleRoute>}/>
     <Route path="/users" element={<RoleRoute user={auth} roles={operationalRoles}><UserManagement user={auth}/></RoleRoute>}/>
     <Route path="/problems" element={<RoleRoute user={auth} roles={operationalRoles}><ProblemManagement user={auth}/></RoleRoute>}/>
+    <Route path="/intelligence" element={<RoleRoute user={auth} roles={internalRoles}><Intelligence/></RoleRoute>}/>
+    <Route path="/assistant/:id?" element={<Assistant/>}/>
+    <Route path="/knowledge" element={<KnowledgeBase user={auth}/>}/>
     <Route path="/reports" element={<RoleRoute user={auth} roles={operationalRoles}><Reports/></RoleRoute>}/>
     <Route path="/admin/roles" element={<RoleRoute user={auth} roles={['Admin','Administrator']}><AdminRoleManagement/></RoleRoute>}/>
     <Route path="/admin/create-user" element={<RoleRoute user={auth} roles={['Admin','Administrator']}><AdminCreateUserPage/></RoleRoute>}/>
     <Route path="/admin/job-categories" element={<RoleRoute user={auth} roles={['Admin','Administrator']}><AdminJobCategories/></RoleRoute>}/>
+    <Route path="/admin/ai-monitoring" element={<RoleRoute user={auth} roles={['Admin','Administrator']}><AiMonitoring/></RoleRoute>}/>
     <Route path="/admin/audit" element={<RoleRoute user={auth} roles={['Admin','Administrator']}><AdminAuditHistory/></RoleRoute>}/>
     <Route path="*" element={<Navigate to="/" replace/>}/>
   </Routes></Shell></BrowserRouter>

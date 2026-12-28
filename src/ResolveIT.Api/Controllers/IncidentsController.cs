@@ -133,7 +133,10 @@ public class IncidentsController : ControllerBase
             incident.Sla is not null && (incident.Sla.ResponseBreached || incident.Sla.ResolutionBreached ||
                 (incident.Sla.RespondedAtUtc is null && incident.Sla.ResponseDeadlineUtc < nowUtc) ||
                 (incident.Sla.ResolvedAtUtc is null && incident.Sla.ResolutionDeadlineUtc < nowUtc)),
-            incident.ResolutionSummary));
+            incident.ResolutionSummary,
+            // Technical details are for staff, like the internal work notes.
+            includeInternal ? incident.Application : null, includeInternal ? incident.ErrorMessage : null,
+            includeInternal ? incident.RootCause : null, includeInternal ? incident.TroubleshootingSteps : null, incident.IsDemoData));
     }
 
     [HttpPost]
@@ -598,6 +601,11 @@ public class IncidentsController : ControllerBase
         incident.ResolvedAtUtc = resolvedAt;
         incident.UpdatedAtUtc = resolvedAt;
         incident.ResolutionSummary = resolutionSummary;
+        // An empty field keeps what was recorded earlier.
+        if (!string.IsNullOrWhiteSpace(request.Application)) incident.Application = request.Application.Trim();
+        if (!string.IsNullOrWhiteSpace(request.ErrorMessage)) incident.ErrorMessage = request.ErrorMessage.Trim();
+        if (!string.IsNullOrWhiteSpace(request.RootCause)) incident.RootCause = request.RootCause.Trim();
+        if (!string.IsNullOrWhiteSpace(request.TroubleshootingSteps)) incident.TroubleshootingSteps = request.TroubleshootingSteps.Trim();
         if (incident.Sla is not null)
         {
             if (incident.Sla.RespondedAtUtc is null)

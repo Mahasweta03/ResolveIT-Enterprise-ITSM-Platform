@@ -26,7 +26,7 @@ public sealed class AuditLogsController(ResolveItDbContext db) : ControllerBase
             var term = search.Trim();
             query = query.Where(log => log.Action.Contains(term) ||
                 log.EntityType.Contains(term) || log.EntityId.Contains(term) ||
-                (log.Details != null && log.Details.Contains(term)) ||
+                (log.Details != null && log.Details.Contains(term)) || log.CorrelationId == term || log.Outcome == term ||
                 (log.Actor != null && (log.Actor.DisplayName!.Contains(term) ||
                     (log.Actor.Email != null && log.Actor.Email.Contains(term)))));
         }
@@ -45,6 +45,8 @@ public sealed class AuditLogsController(ResolveItDbContext db) : ControllerBase
                 log.EntityType,
                 log.EntityId,
                 log.Details,
+                log.Outcome,
+                log.CorrelationId,
                 log.CreatedAtUtc
             }).ToListAsync(cancellationToken);
         return Ok(new { items, page, pageSize, total, totalPages });

@@ -10,6 +10,9 @@ public sealed class IncidentConfiguration : IEntityTypeConfiguration<Incident>
     {
         builder.Property(incident => incident.Category).HasMaxLength(100);
         builder.Property(incident => incident.ResolutionSummary).HasColumnType("nvarchar(max)");
+        builder.Property(incident => incident.Application).HasMaxLength(120);
+        builder.Property(incident => incident.ErrorMessage).HasMaxLength(4000);
+        builder.Property(incident => incident.RootCause).HasMaxLength(4000);
         builder.HasIndex(incident => incident.TicketNumber).IsUnique();
         builder.HasIndex(incident => incident.Status);
         builder.HasIndex(incident => incident.Priority);

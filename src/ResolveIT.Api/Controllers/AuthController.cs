@@ -22,15 +22,18 @@ public sealed class AuthController : ControllerBase
     private readonly IConfiguration _config;
     private readonly IAccountEmailSender _email;
     private readonly IWebHostEnvironment _environment;
+    private readonly PasswordResetMailer _resetMailer;
 
     public AuthController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signInManager,
-        IConfiguration config, IAccountEmailSender email, IWebHostEnvironment environment)
+        IConfiguration config, IAccountEmailSender email, IWebHostEnvironment environment,
+        PasswordResetMailer resetMailer)
     {
         _users = users;
         _signInManager = signInManager;
         _config = config;
         _email = email;
         _environment = environment;
+        _resetMailer = resetMailer;
     }
 
     // Public registration is intentionally disabled. Accounts are provisioned by an administrator.
@@ -162,7 +165,11 @@ public sealed class AuthController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> ForgotPassword(PasswordRecoveryRequest request)
     {
-        const string message = "If an active account exists for that email, password recovery instructions will be sent.";
+        // The same answer for every address, so nobody can find out who has an account.
+        if (!_email.IsConfigured && !_environment.IsDevelopment())
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { message = "Password reset by email is not set up. Ask an administrator for help." });
+        const string message = "If an active account exists for that email, a reset link is on its way. It works for 2 hours. Check your spam folder too.";
         var user = await _users.FindByEmailAsync(request.Email.Trim());
         string? developmentResetUrl = null;
         if (user is not null && user.IsActive && user.EmailConfirmed)
@@ -170,8 +177,8 @@ public sealed class AuthController : ControllerBase
             var token = await _users.GeneratePasswordResetTokenAsync(user);
             var resetUrl = BuildAccountUrl("/account/reset-password", user.Id, token);
             if (_email.IsConfigured)
-                await _email.SendAsync(user.Email!, "ResolveIT password reset", $"Use this one-time link to reset your password:\n\n{resetUrl}\n\nIf you did not request this, ignore this email.");
-            else if (_environment.IsDevelopment())
+                _resetMailer.Send(user.Id, user.Email!, resetUrl);
+            else
                 developmentResetUrl = resetUrl;
         }
 
@@ -190,8 +197,12 @@ public sealed class AuthController : ControllerBase
         if (!result.Succeeded)
             return BadRequest(new { message = "This reset link is invalid or has expired, or the password does not meet security requirements.", errors = result.Errors.Select(error => error.Description) });
 
+        user.MustChangePassword = false;
         user.UpdatedAtUtc = DateTime.UtcNow;
         await _users.UpdateAsync(user);
+        // The link proves who it is. Otherwise a user who guessed too often could not sign in with the new password.
+        await _users.SetLockoutEndDateAsync(user, null);
+        await _users.ResetAccessFailedCountAsync(user);
         await _users.UpdateSecurityStampAsync(user);
         return Ok(new { message = "Password updated. Sign in with your new password." });
     }

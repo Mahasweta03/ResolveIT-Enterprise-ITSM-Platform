@@ -338,6 +338,30 @@ public sealed class RoleAuthorizationTests(TestApplicationFactory factory) : ICl
     }
 
     [Fact]
+    public async Task Breach_list_has_only_readable_incidents_without_internal_fields()
+    {
+        var (requester, client) = await CreateRoleClientAsync(ApplicationRoles.Requester);
+        var own = await SaveIncidentAsync(requester.Id, "Overdue ticket");
+        var other = await SaveIncidentAsync("someone-else", "Overdue ticket of another person");
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ResolveItDbContext>();
+            (await db.Incidents.SingleAsync(item => item.Id == own.Id)).RootCause = "Internal root cause";
+            var policy = await db.SlaPolicies.FirstAsync();
+            foreach (var id in new[] { own.Id, other.Id })
+                db.IncidentSlas.Add(new IncidentSla { IncidentId = id, SlaPolicyId = policy.Id, ResponseBreached = true });
+            await db.SaveChangesAsync();
+        }
+
+        var response = await client.GetAsync("/api/sla/breaches");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var text = await response.Content.ReadAsStringAsync();
+        Assert.Contains(own.TicketNumber, text);
+        Assert.DoesNotContain(other.TicketNumber, text);
+        Assert.DoesNotContain("Internal root cause", text);
+    }
+
+    [Fact]
     public async Task RequesterCanConfirmResolutionAndReopenIncidentForManagerReassignment()
     {
         var (requester, requesterClient) = await CreateRoleClientAsync(ApplicationRoles.Requester);
