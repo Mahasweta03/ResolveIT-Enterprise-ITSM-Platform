@@ -171,9 +171,14 @@ public class SlaController : ControllerBase
     public async Task<IActionResult> Breaches()
     {
         var incidentIds = _access.ApplyReadScope(User, _db.Incidents.AsNoTracking()).Select(x => x.Id);
-        return Ok(await _db.IncidentSlas.Include(x => x.Incident).AsNoTracking()
+        return Ok(await _db.IncidentSlas.AsNoTracking()
             .Where(x => incidentIds.Contains(x.IncidentId) &&
-                (x.ResponseBreached || x.ResolutionBreached || (x.RespondedAtUtc == null && x.ResponseDeadlineUtc < DateTime.UtcNow) || (x.ResolvedAtUtc == null && x.ResolutionDeadlineUtc < DateTime.UtcNow))).ToListAsync());
+                (x.ResponseBreached || x.ResolutionBreached || (x.RespondedAtUtc == null && x.ResponseDeadlineUtc < DateTime.UtcNow) || (x.ResolvedAtUtc == null && x.ResolutionDeadlineUtc < DateTime.UtcNow)))
+            .OrderBy(x => x.ResolutionDeadlineUtc)
+            // Requesters may read this, so internal fields of the incident stay out.
+            .Select(x => new { x.IncidentId, x.Incident.TicketNumber, x.Incident.Title, x.Incident.Priority, x.Incident.Status,
+                x.ResponseDeadlineUtc, x.ResolutionDeadlineUtc, x.RespondedAtUtc, x.ResolvedAtUtc, x.ResponseBreached, x.ResolutionBreached })
+            .ToListAsync());
     }
 
     [HttpGet("/api/incidents/{id:guid}/sla")]

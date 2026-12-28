@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using ResolveIT.Domain.Entities;
 using ResolveIT.Infrastructure.Data;
 using ResolveIT.Application;
+using ResolveIT.Application.Services;
+using ResolveIT.Domain.Enums;
 
 namespace ResolveIT.Api.Controllers;
 
@@ -13,7 +15,8 @@ namespace ResolveIT.Api.Controllers;
 public class ProblemsController : ControllerBase
 {
     private readonly ResolveItDbContext _db;
-    public ProblemsController(ResolveItDbContext db) => _db = db;
+    private readonly IAuditLogService _audit;
+    public ProblemsController(ResolveItDbContext db, IAuditLogService audit) { _db = db; _audit = audit; }
 
     [HttpGet]
     public async Task<IActionResult> Get([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
@@ -49,11 +52,46 @@ public class ProblemsController : ControllerBase
     {
         var problem = await _db.ProblemRecords.FindAsync(id); if (problem is null) return NotFound();
         if (!Enum.IsDefined(request.Status)) return BadRequest(new { message = "Unknown problem status." });
+        // Someone approved the earlier text, not this one.
+        if (problem.IsApproved && (problem.Title != request.Title.Trim() || problem.Description != request.Description.Trim() ||
+            problem.RootCause != request.RootCause || problem.Workaround != request.Workaround ||
+            problem.PermanentSolution != request.PermanentSolution || !IsConcluded(request.Status)))
+        {
+            RemoveApproval(problem);
+            _audit.Record(UserId, "Problem approval removed", "ProblemRecord", id.ToString(), "The content changed.", DateTime.UtcNow);
+        }
         problem.Title = request.Title.Trim(); problem.Description = request.Description.Trim(); problem.RootCause = request.RootCause;
         problem.Workaround = request.Workaround; problem.PermanentSolution = request.PermanentSolution;
         problem.Status = request.Status; problem.OwnerUserId = request.OwnerUserId; problem.UpdatedAtUtc = DateTime.UtcNow;
         await _db.SaveChangesAsync(); return Ok(ToResponse(problem));
     }
+
+    /// <summary>Approves a problem record for AI answers and sets who gets it, or withdraws it.</summary>
+    [HttpPut("{id:guid}/sharing")]
+    public async Task<IActionResult> Share(Guid id, ProblemSharingRequest request)
+    {
+        var problem = await _db.ProblemRecords.Include(x => x.IncidentLinks).FirstOrDefaultAsync(x => x.Id == id);
+        if (problem is null) return NotFound();
+        if (!Enum.IsDefined(request.Sharing)) return BadRequest(new { message = "Unknown sharing option." });
+        if (request.Approved && !IsConcluded(problem.Status))
+            return Conflict(new { message = "Only known errors, resolved and closed problems can be approved." });
+        var now = DateTime.UtcNow;
+        if (request.Approved) (problem.IsApproved, problem.ApprovedByUserId, problem.ApprovedAtUtc) = (true, UserId, now);
+        else RemoveApproval(problem);
+        problem.Sharing = request.Sharing;
+        problem.UpdatedAtUtc = now;
+        _audit.Record(UserId, request.Approved ? "Problem approved for sharing" : "Problem approval removed", "ProblemRecord",
+            id.ToString(), $"Sharing: {request.Sharing}", now);
+        await _db.SaveChangesAsync();
+        return Ok(ToResponse(problem));
+    }
+
+    private string? UserId => User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    private static bool IsConcluded(ProblemStatus status) => status is ProblemStatus.KnownError or ProblemStatus.Resolved or ProblemStatus.Closed;
+
+    private static void RemoveApproval(ProblemRecord problem) =>
+        (problem.IsApproved, problem.ApprovedByUserId, problem.ApprovedAtUtc) = (false, null, null);
 
     private static ProblemRecordResponse ToResponse(ProblemRecord problem) => new(
         problem.Id,
@@ -66,7 +104,8 @@ public class ProblemsController : ControllerBase
         problem.OwnerUserId,
         ToUtcOffset(problem.CreatedAtUtc),
         ToUtcOffset(problem.UpdatedAtUtc),
-        problem.IncidentLinks.Select(link => new ProblemIncidentLinkResponse(link.Id, link.IncidentId)).ToList());
+        problem.IncidentLinks.Select(link => new ProblemIncidentLinkResponse(link.Id, link.IncidentId)).ToList(),
+        problem.IsApproved, problem.Sharing, problem.ApprovedAtUtc is null ? null : ToUtcOffset(problem.ApprovedAtUtc.Value));
 
     private static DateTimeOffset ToUtcOffset(DateTime value) =>
         new(DateTime.SpecifyKind(value, DateTimeKind.Utc));

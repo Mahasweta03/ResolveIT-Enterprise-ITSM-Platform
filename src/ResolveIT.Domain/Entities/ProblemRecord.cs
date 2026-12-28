@@ -12,6 +12,11 @@ public class ProblemRecord : BaseEntity
     public string? PermanentSolution { get; set; }
     public ProblemStatus Status { get; set; } = ProblemStatus.Investigating;
     public string? OwnerUserId { get; set; }
+    /// <summary>Approved for AI answers. Any change to the content removes the approval.</summary>
+    public bool IsApproved { get; set; }
+    public ProblemSharing Sharing { get; set; } = ProblemSharing.ManagersOnly;
+    public string? ApprovedByUserId { get; set; }
+    public DateTime? ApprovedAtUtc { get; set; }
     public ICollection<ProblemIncidentLink> IncidentLinks { get; set; } = new List<ProblemIncidentLink>();
 }
 

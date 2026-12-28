@@ -5,7 +5,8 @@ namespace ResolveIT.Application;
 
 public record CreateIncidentRequest([param: Required, StringLength(200, MinimumLength = 3)] string Title,
     [param: Required, StringLength(8000, MinimumLength = 3)] string Description,
-    [param: Required, StringLength(100)] string Category, IncidentPriority Priority, Guid? TeamId);
+    [param: Required, StringLength(100)] string Category, IncidentPriority Priority, Guid? TeamId,
+    [param: StringLength(120)] string? Application = null, [param: StringLength(4000)] string? ErrorMessage = null);
 public record UpdateIncidentRequest([param: Required, StringLength(200, MinimumLength = 3)] string Title,
     [param: Required, StringLength(8000, MinimumLength = 3)] string Description,
     [param: Required, StringLength(100)] string Category, IncidentPriority Priority);
@@ -27,7 +28,10 @@ public sealed record DepartmentWriteRequest(
     bool IsActive = true);
 public record StatusRequest(IncidentStatus Status, [param: StringLength(8000)] string? ResolutionSummary = null);
 public record ResolveIncidentRequest(
-    [param: Required, StringLength(8000, MinimumLength = 3)] string ResolutionSummary);
+    [param: Required, StringLength(8000, MinimumLength = 3)] string ResolutionSummary,
+    [param: StringLength(120)] string? Application = null, [param: StringLength(4000)] string? ErrorMessage = null,
+    [param: StringLength(4000)] string? RootCause = null, [param: StringLength(8000)] string? TroubleshootingSteps = null);
+public record ProblemSharingRequest(bool Approved, ProblemSharing Sharing);
 public record CommentRequest([param: Required, StringLength(8000, MinimumLength = 1)] string Body, bool IsInternal = false);
 public record UserUpdateRequest([param: Required, StringLength(200, MinimumLength = 1)] string DisplayName, bool IsActive, Guid? TeamId,
     [param: StringLength(120)] string? Department = null, [param: StringLength(120)] string? JobTitle = null,
@@ -81,13 +85,14 @@ public record IncidentDetailsItem(Guid Id, string TicketNumber, string Title, st
     IncidentStatus Status, string CreatedByUserId, string? AssignedToUserId, Guid? TeamId, DateTime CreatedAtUtc, DateTime UpdatedAtUtc,
     DateTime? ResolvedAtUtc, IncidentSlaSummary? Sla, IReadOnlyList<IncidentCommentItem> Comments, IReadOnlyList<IncidentHistoryItem> History,
     string? AssignedToDisplayName = null, string? TeamName = null, double? ResolutionRemainingMinutes = null, bool SlaBreached = false,
-    string? ResolutionSummary = null);
+    string? ResolutionSummary = null, string? Application = null, string? ErrorMessage = null, string? RootCause = null,
+    string? TroubleshootingSteps = null, bool IsDemoData = false);
 /// <summary>Represents an incident linked to a problem record.</summary>
 public sealed record ProblemIncidentLinkResponse(Guid Id, Guid IncidentId);
 /// <summary>Represents a problem record and its linked incident identifiers.</summary>
 public sealed record ProblemRecordResponse(Guid Id, string Title, string Description, string? RootCause, string? Workaround,
     string? PermanentSolution, ProblemStatus Status, string? OwnerUserId, DateTimeOffset CreatedAtUtc, DateTimeOffset UpdatedAtUtc,
-    IReadOnlyList<ProblemIncidentLinkResponse> IncidentLinks);
+    IReadOnlyList<ProblemIncidentLinkResponse> IncidentLinks, bool IsApproved, ProblemSharing Sharing, DateTimeOffset? ApprovedAtUtc);
 /// <summary>Represents a paged collection of problem records.</summary>
 public sealed record ProblemRecordListResponse(IReadOnlyList<ProblemRecordResponse> Items, int Total, int Page, int PageSize);
 /// <summary>Payload for updating the signed-in user's profile.</summary>

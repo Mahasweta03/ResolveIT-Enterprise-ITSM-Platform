@@ -21,6 +21,12 @@ public class Incident : BaseEntity
     public Guid? TeamId { get; set; }
     public Team? Team { get; set; }
     public string? ResolutionSummary { get; set; }
+    public string? Application { get; set; }
+    public string? ErrorMessage { get; set; }
+    public string? RootCause { get; set; }
+    public string? TroubleshootingSteps { get; set; }
+    /// <summary>Invented for demonstrations. Never a real incident.</summary>
+    public bool IsDemoData { get; set; }
     public DateTime? ResolvedAtUtc { get; set; }
     public DateTime? ClosedAtUtc { get; set; }
     public IncidentSla? Sla { get; set; }
