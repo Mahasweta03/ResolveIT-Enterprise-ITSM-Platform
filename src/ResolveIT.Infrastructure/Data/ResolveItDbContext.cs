@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.ValueGeneration;
 using ResolveIT.Domain.Entities;
 
 namespace ResolveIT.Infrastructure.Data;
@@ -53,7 +56,16 @@ public class ResolveItDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<EngineerTask>().HasOne(x => x.Incident).WithMany().HasForeignKey(x => x.IncidentId).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<ProblemRecord>().Property(x => x.ApprovedByUserId).HasMaxLength(450);
         builder.Entity<ApplicationUser>().Property(x => x.DisplayName).HasMaxLength(200);
-        builder.Entity<ApplicationUser>().Property(x => x.EmployeeId).HasMaxLength(100);
+        var employeeId = builder.Entity<ApplicationUser>().Property(x => x.EmployeeId).HasMaxLength(100).IsRequired().ValueGeneratedOnAdd();
+        employeeId.Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore); // Later changes are never written.
+        builder.Entity<ApplicationUser>().HasIndex(x => x.EmployeeId).IsUnique();
+        if (Database.IsInMemory())
+            employeeId.HasValueGenerator<InMemoryEmployeeIdGenerator>();
+        else
+        {
+            builder.HasSequence<int>("EmployeeNumbers").StartsAt(1001);
+            employeeId.HasDefaultValueSql("CONCAT('EMP-', NEXT VALUE FOR EmployeeNumbers)");
+        }
         builder.Entity<ApplicationUser>().Property(x => x.Department).HasMaxLength(120);
         builder.Entity<ApplicationUser>().Property(x => x.JobTitle).HasMaxLength(120);
         builder.Entity<ApplicationUser>().HasOne(x => x.DepartmentRecord).WithMany(department => department.Users)
@@ -64,6 +76,14 @@ public class ResolveItDbContext : IdentityDbContext<ApplicationUser>
                     property.SetColumnType("datetime2");
 
         Seed(builder);
+    }
+
+    /// <summary>The database in memory has no sequences.</summary>
+    private sealed class InMemoryEmployeeIdGenerator : ValueGenerator<string>
+    {
+        private static int _last = 1000;
+        public override bool GeneratesTemporaryValues => false;
+        public override string Next(EntityEntry entry) => $"EMP-{Interlocked.Increment(ref _last)}";
     }
 
     private static void Seed(ModelBuilder builder)

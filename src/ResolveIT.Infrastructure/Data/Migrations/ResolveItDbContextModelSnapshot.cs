@@ -22,6 +22,9 @@ namespace ResolveIT.Infrastructure.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.HasSequence<int>("EmployeeNumbers")
+                .StartsAt(1001L);
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -513,8 +516,11 @@ namespace ResolveIT.Infrastructure.Data.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("EmployeeId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(100)")
+                        .HasDefaultValueSql("CONCAT('EMP-', NEXT VALUE FOR EmployeeNumbers)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -568,6 +574,9 @@ namespace ResolveIT.Infrastructure.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DepartmentId");
+
+                    b.HasIndex("EmployeeId")
+                        .IsUnique();
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
@@ -1216,14 +1225,21 @@ namespace ResolveIT.Infrastructure.Data.Migrations
                     b.Property<string>("OldValue")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<DateTime>("UpdatedAtUtc")
+                        .IsConcurrencyToken()
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
                     b.HasIndex("ActorUserId");
 
-                    b.HasIndex("IncidentId", "CreatedAtUtc");
+                    b.HasIndex("IncidentId")
+                        .IsUnique();
 
                     b.ToTable("IncidentHistory");
                 });
@@ -2139,12 +2155,56 @@ namespace ResolveIT.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.HasOne("ResolveIT.Domain.Entities.Incident", "Incident")
-                        .WithMany("History")
-                        .HasForeignKey("IncidentId")
+                        .WithOne("History")
+                        .HasForeignKey("ResolveIT.Domain.Entities.IncidentHistory", "IncidentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.OwnsMany("ResolveIT.Domain.Entities.IncidentHistoryStep", "Steps", b1 =>
+                        {
+                            b1.Property<Guid>("IncidentHistoryId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int");
+
+                            b1.Property<string>("Action")
+                                .IsRequired()
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.Property<string>("ActorUserId")
+                                .IsRequired()
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.Property<DateTime>("CreatedAtUtc")
+                                .HasColumnType("datetime2");
+
+                            b1.Property<string>("Details")
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.Property<string>("NewValue")
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.Property<string>("OldValue")
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.Property<Guid>("StepId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.HasKey("IncidentHistoryId", "Id");
+
+                            b1.ToTable("IncidentHistory");
+
+                            b1.ToJson("Steps");
+
+                            b1.WithOwner()
+                                .HasForeignKey("IncidentHistoryId");
+                        });
+
                     b.Navigation("Incident");
+
+                    b.Navigation("Steps");
                 });
 
             modelBuilder.Entity("ResolveIT.Domain.Entities.IncidentSla", b =>

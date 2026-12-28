@@ -54,7 +54,6 @@ public record RegisterRequest(string DisplayName, string Email, string Password)
 public sealed record CreateUserRequest(
     [param: Required, StringLength(200, MinimumLength = 2)] string DisplayName,
     [param: Required, EmailAddress, StringLength(256)] string Email,
-    [param: StringLength(100)] string? EmployeeId,
     [param: StringLength(120)] string? Department,
     [param: Required, StringLength(50)] string Role,
     Guid? TeamId = null,
@@ -100,8 +99,6 @@ public sealed record UpdateProfileRequest
 {
     [Required, MaxLength(200)]
     public required string DisplayName { get; init; }
-    [MaxLength(100)]
-    public string? EmployeeId { get; init; }
     [MaxLength(120)]
     public string? Department { get; init; }
 }

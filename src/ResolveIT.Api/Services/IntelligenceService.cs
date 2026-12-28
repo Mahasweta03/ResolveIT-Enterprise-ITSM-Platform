@@ -143,7 +143,7 @@ public sealed partial class IntelligenceService(ResolveItDbContext db, AiAuthori
     {
         var solved = groups.Select(group => group.Where(row => row.Status is IncidentStatus.Resolved or IncidentStatus.Closed && !string.IsNullOrWhiteSpace(row.ResolutionSummary)).ToList()).ToList();
         var ids = solved.SelectMany(group => group).Select(row => row.Id).ToList();
-        var reopened = (await db.IncidentHistory.AsNoTracking().Where(item => ids.Contains(item.IncidentId) && item.Action == "Reopened")
+        var reopened = (await db.IncidentHistory.AsNoTracking().Where(item => ids.Contains(item.IncidentId) && item.Steps.Any(step => step.Action == "Reopened"))
             .Select(item => item.IncidentId).ToListAsync(cancellationToken)).ToHashSet();
         return solved.Select((group, index) => (Best: group.Find(row => !reopened.Contains(row.Id)), groups[index].Count)).Where(item => item.Best is not null).Take(MaxRows)
             .Select(item => new ProvenResolution(safe(item.Best!.ResolutionSummary)!, safe(item.Best.RootCause), safe(item.Best.Application), Reference(item.Best), item.Count,

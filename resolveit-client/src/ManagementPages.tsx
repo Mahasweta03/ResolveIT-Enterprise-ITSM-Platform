@@ -7,7 +7,7 @@ import './management.css'
 
 type SessionUser = { id: string; displayName: string; email: string; roles?: string[] }
 type Team = { id: string; name: string; description: string | null; teamLeadUserId: string | null; isActive: boolean }
-type TeamMember = { id: string; displayName: string; email: string; teamId: string | null; isActive: boolean; department?: string | null; jobTitle?: string | null }
+type TeamMember = { id: string; displayName: string; email: string; employeeId: string; teamId: string | null; isActive: boolean; emailConfirmed: boolean; department?: string | null; jobTitle?: string | null }
 type ManagedUser = TeamMember & { roles: string[] }
 type TeamPerformance = { teamId: string; incidents: number; active: number; resolved: number; slaCompliance: number | null }
 type IncidentLite = { id: string; ticketNumber: string; createdByUserId: string; assignedToUserId: string | null; status: number }
@@ -321,8 +321,9 @@ export function UserManagement({ user }: { user: SessionUser }) {
   const [inviteOpen, setInviteOpen] = useState(false)
   const [editUser, setEditUser] = useState<ManagedUser | null>(null)
   const [saving, setSaving] = useState(false)
-  const [invite, setInvite] = useState({ displayName: '', email: '', employeeId: '', department: '', role: 'Requester', teamId: '' })
+  const [invite, setInvite] = useState({ displayName: '', email: '', department: '', role: 'Requester', teamId: '' })
   const [setupUrl, setSetupUrl] = useState('')
+  const [invitingId, setInvitingId] = useState('')
   const [editForm, setEditForm] = useState({ displayName: '', department: '', jobTitle: '', role: 'Requester', teamId: '', isActive: true })
 
   useEffect(() => {
@@ -362,7 +363,7 @@ export function UserManagement({ user }: { user: SessionUser }) {
   useEffect(() => { void load() }, [load])
 
   const filteredUsers = useMemo(() => users.filter(item => {
-    const matchesText = `${item.displayName} ${item.email}`.toLowerCase().includes(query.toLowerCase())
+    const matchesText = `${item.displayName} ${item.email} ${item.employeeId}`.toLowerCase().includes(query.toLowerCase())
     return matchesText && (roleFilter === 'All roles' || item.roles.includes(roleFilter))
   }), [users, query, roleFilter])
 
@@ -380,21 +381,37 @@ export function UserManagement({ user }: { user: SessionUser }) {
       const response = await api.post('/api/users', {
         displayName: invite.displayName.trim(),
         email: invite.email.trim(),
-        employeeId: invite.employeeId.trim() || null,
         department: invite.department.trim() || null,
         role: invite.role,
         teamId: invite.teamId || null
       })
-      const createdAccount = response.data as { displayName: string; setupUrl?: string; invitationSent: boolean }
+      const createdAccount = response.data as { displayName: string; employeeId: string; setupUrl?: string; invitationSent: boolean }
       setSetupUrl(createdAccount.setupUrl || '')
       setInviteOpen(false)
-      setInvite({ displayName: '', email: '', employeeId: '', department: '', role: 'Requester', teamId: '' })
-      setSuccess(`${createdAccount.displayName} was created. ${createdAccount.invitationSent ? 'An account setup invitation was sent.' : 'Share the account setup link with the employee.'}`)
+      setInvite({ displayName: '', email: '', department: '', role: 'Requester', teamId: '' })
+      setSuccess(`${createdAccount.displayName} was created with employee ID ${createdAccount.employeeId}. ${createdAccount.invitationSent ? 'An account setup invitation was sent.' : 'Share the account setup link with the employee.'}`)
       await load()
     } catch (requestError) {
       setInviteError(errorMessage(requestError, 'Could not invite this user.'))
     } finally {
       setSaving(false)
+    }
+  }
+
+  const resendInvitation = async (item: ManagedUser) => {
+    setInvitingId(item.id)
+    setError('')
+    setSuccess('')
+    setSetupUrl('')
+    try {
+      const { data } = await api.post(`/api/users/${item.id}/invitation`)
+      setSetupUrl(data.setupUrl || '')
+      setSuccess(data.invitationSent ? `A new invitation was sent to ${item.email}. Earlier links no longer work.`
+        : `A new setup link for ${item.displayName} is ready to share. Earlier links no longer work.`)
+    } catch (requestError) {
+      setError(errorMessage(requestError, 'Could not send the invitation.'))
+    } finally {
+      setInvitingId('')
     }
   }
 
@@ -461,21 +478,23 @@ export function UserManagement({ user }: { user: SessionUser }) {
     <div className="user-directory">
       <div className="management-section-heading"><div><h2>User Directory</h2><p>Roles, team assignments, and current workload</p></div><span>{filteredUsers.length} users</span></div>
       <div className="management-toolbar">
-        <label className="management-search"><Search size={16}/><input aria-label="Search users" placeholder="Search name or email…" value={query} onChange={event => setQuery(event.target.value)}/></label>
+        <label className="management-search"><Search size={16}/><input aria-label="Search users" placeholder="Search name, email or employee ID…" value={query} onChange={event => setQuery(event.target.value)}/></label>
         <select aria-label="Filter by role" value={roleFilter} onChange={event => setRoleFilter(event.target.value)}><option>All roles</option>{roleOptions.map(role => <option key={role}>{role}</option>)}</select>
       </div>
       <div className="management-table-scroll"><table className="management-table">
-        <thead><tr><th>USER</th><th>ROLE</th><th>TEAM</th><th>WORKLOAD</th><th>STATUS</th>{canManage && <th/>}</tr></thead>
+        <thead><tr><th>USER</th><th>EMPLOYEE ID</th><th>ROLE</th><th>TEAM</th><th>WORKLOAD</th><th>STATUS</th>{canManage && <th/>}</tr></thead>
         <tbody>
-          {loading ? <tr><td colSpan={canManage ? 6 : 5} className="management-table-state">Loading users…</td></tr>
-            : filteredUsers.length === 0 ? <tr><td colSpan={canManage ? 6 : 5} className="management-table-state">No users match these filters.</td></tr>
+          {loading ? <tr><td colSpan={canManage ? 7 : 6} className="management-table-state">Loading users…</td></tr>
+            : filteredUsers.length === 0 ? <tr><td colSpan={canManage ? 7 : 6} className="management-table-state">No users match these filters.</td></tr>
             : filteredUsers.map(item => <tr key={item.id}>
               <td><div className="user-identity"><span className="management-avatar">{initials(item.displayName)}</span><div><strong>{item.displayName}</strong><small><Mail size={12}/>{item.email}</small></div></div></td>
+              <td>{item.employeeId}</td>
               <td><span className={`role-chip role-${(item.roles[0] || 'Requester').toLowerCase()}`}>{roleDisplayNames[item.roles[0] || 'Requester']}</span></td>
               <td>{teamName(item.teamId)}</td>
               <td><span className="workload-value">{assignedCount(item.id) ? `${assignedCount(item.id)} assigned` : `${reportedCount(item.id)} reported`}</span></td>
-              <td><span className={`user-status ${item.isActive ? 'is-active' : ''}`}><i/>{item.isActive ? 'Active' : 'Inactive'}</span></td>
-              {canManage && <td><button className="management-text-button" onClick={() => openEditor(item)}>Edit</button></td>}
+              <td><span className={`user-status ${item.isActive && item.emailConfirmed ? 'is-active' : ''}`}><i/>{!item.isActive ? 'Inactive' : item.emailConfirmed ? 'Active' : 'Invited'}</span></td>
+              {canManage && <td><button className="management-text-button" onClick={() => openEditor(item)}>Edit</button>
+                {!item.emailConfirmed && <button className="management-text-button" disabled={invitingId === item.id} onClick={() => void resendInvitation(item)}>{invitingId === item.id ? 'Sending…' : 'Resend invitation'}</button>}</td>}
             </tr>)}
         </tbody>
       </table></div>
@@ -485,7 +504,7 @@ export function UserManagement({ user }: { user: SessionUser }) {
         <InlineError message={inviteError}/>
         <label>Full name<input autoFocus required maxLength={120} value={invite.displayName} onChange={event => setInvite(current => ({ ...current, displayName: event.target.value }))}/></label>
         <label>Email address<input required type="email" value={invite.email} onChange={event => setInvite(current => ({ ...current, email: event.target.value }))}/></label>
-        <div className="management-form-grid"><label>Employee ID<input maxLength={64} value={invite.employeeId} onChange={event => setInvite(current => ({ ...current, employeeId: event.target.value }))}/></label><label>Department<input maxLength={120} value={invite.department} onChange={event => setInvite(current => ({ ...current, department: event.target.value }))}/></label></div>
+        <div className="management-form-grid"><label>Employee ID<input value="Assigned automatically" readOnly/></label><label>Department<input maxLength={120} value={invite.department} onChange={event => setInvite(current => ({ ...current, department: event.target.value }))}/></label></div>
         <div className="management-form-grid">
           <label>Role<select value={invite.role} onChange={event => setInvite(current => ({ ...current, role: event.target.value, teamId: event.target.value === 'SupportEngineer' ? current.teamId : '' }))}>{roleOptions.map(role => <option key={role} value={role}>{roleDisplayNames[role]}</option>)}</select></label>
           {invite.role === 'SupportEngineer' && <label>Team<select required value={invite.teamId} onChange={event => setInvite(current => ({ ...current, teamId: event.target.value }))}><option value="">Select a team</option>{teams.filter(team => team.isActive).map(team => <option key={team.id} value={team.id}>{team.name}</option>)}</select></label>}
@@ -496,6 +515,7 @@ export function UserManagement({ user }: { user: SessionUser }) {
     {editUser && <Modal title="Edit User" onClose={() => setEditUser(null)}>
       <form className="management-form" onSubmit={saveUser}>
         <InlineError message={editError}/>
+        <label>Employee ID<input value={editUser.employeeId} readOnly title="Assigned automatically"/></label>
         <label>Full name<input autoFocus required maxLength={120} value={editForm.displayName} onChange={event => setEditForm(current => ({ ...current, displayName: event.target.value }))}/></label>
         <label>Department<input maxLength={120} value={editForm.department} onChange={event => setEditForm(current => ({ ...current, department: event.target.value }))}/></label>
         <label>Job title<input maxLength={120} value={editForm.jobTitle} onChange={event => setEditForm(current => ({ ...current, jobTitle: event.target.value }))}/></label>

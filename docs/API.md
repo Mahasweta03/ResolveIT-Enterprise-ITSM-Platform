@@ -90,6 +90,7 @@ In Development, Swagger at `/swagger` shows all fields. Requests and responses a
 |---|---|---|
 | `GET /api/users` | Leaders | List |
 | `POST /api/users` | Admin | Create, with invitation or temporary password |
+| `POST /api/users/{id}/invitation` | Admin | Send a new invitation to someone who has not set a password yet. Earlier links stop working. |
 | `GET /api/users/{id}` | Leaders | Details |
 | `PUT /api/users/{id}` | Admin | Edit |
 | `PATCH /api/users/{id}/status` | Admin | Activate or deactivate |

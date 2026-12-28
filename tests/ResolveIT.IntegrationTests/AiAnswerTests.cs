@@ -700,7 +700,7 @@ public sealed partial class AiAnswerTests : IClassFixture<TestApplicationFactory
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ResolveItDbContext>();
         var incident = await db.Incidents.AsNoTracking().SingleAsync(item => item.Id == id);
-        return JsonSerializer.Serialize(incident) + await db.IncidentHistory.CountAsync(item => item.IncidentId == id) +
+        return JsonSerializer.Serialize(incident) + JsonSerializer.Serialize((await db.IncidentHistory.AsNoTracking().SingleOrDefaultAsync(item => item.IncidentId == id))?.Steps) +
             await db.IncidentComments.CountAsync(item => item.IncidentId == id) + await db.IncidentAssignments.CountAsync(item => item.IncidentId == id);
     }
 

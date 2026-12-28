@@ -600,3 +600,6 @@
     padding: 16px;
   }
 }
+
+/* Shown, but assigned by the system. */
+.shell input[readonly] { background: #f1f5f9; color: #64748b; cursor: not-allowed; }

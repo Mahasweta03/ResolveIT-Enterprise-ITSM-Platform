@@ -33,17 +33,17 @@ public sealed class ReportsService(ResolveItDbContext db, IncidentAccessService 
             .Select(incident => new { incident.Id, incident.CreatedAtUtc, incident.ResolvedAtUtc })
             .ToListAsync(cancellationToken);
         var resolvedHistory = await db.IncidentHistory.AsNoTracking()
-                .Where(history => scopedIds.Contains(history.IncidentId) && history.Action == "Status changed" &&
-                              history.Details == IncidentStatus.Resolved.ToString() &&
-                              history.CreatedAtUtc >= from && history.CreatedAtUtc <= to)
+                .Where(history => scopedIds.Contains(history.IncidentId) && history.Steps.Any(step =>
+                              step.Action == "Status changed" && step.Details == nameof(IncidentStatus.Resolved) &&
+                              step.CreatedAtUtc >= from && step.CreatedAtUtc <= to))
             .Select(history => history.IncidentId)
             .ToListAsync(cancellationToken);
         var resolvedIds = resolvedIncidents.Select(incident => incident.Id)
             .Concat(resolvedHistory)
             .ToHashSet();
         var reopenedIds = (await db.IncidentHistory.AsNoTracking()
-                .Where(history => scopedIds.Contains(history.IncidentId) && history.Action == "Reopened" &&
-                                  history.CreatedAtUtc >= from && history.CreatedAtUtc <= to)
+                .Where(history => scopedIds.Contains(history.IncidentId) && history.Steps.Any(step =>
+                                  step.Action == "Reopened" && step.CreatedAtUtc >= from && step.CreatedAtUtc <= to))
                 .Select(history => history.IncidentId)
                 .ToListAsync(cancellationToken))
             .ToHashSet();

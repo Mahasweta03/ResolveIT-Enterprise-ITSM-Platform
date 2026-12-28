@@ -159,7 +159,7 @@ public sealed class IntelligenceTests : IDisposable
         var unowned = Add("Unowned 1", null, "Unowned app", 1, null);
         (unowned.Title, unowned.ErrorMessage) = ("Unowned printer jam", null);
         var first = db.ChangeTracker.Entries<Incident>().Single(entry => entry.Entity.TicketNumber == "Shop 1").Entity;
-        first.History.Add(new() { ActorUserId = "x", Action = "Reopened", CreatedAtUtc = now });
+        (first.History = new()).Record(first.Status, "x", "Reopened", null, now);
         var problem = new ProblemRecord { Title = "Pool", Description = "D", RootCause = "Leak", Status = ProblemStatus.KnownError, IsApproved = true };
         problem.IncidentLinks.Add(new() { Incident = first });
         db.Add(problem);

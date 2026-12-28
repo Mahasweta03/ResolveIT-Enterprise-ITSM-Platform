@@ -111,7 +111,6 @@ public sealed class AuthController : ControllerBase
         if (user is null || !user.IsActive) return Unauthorized();
 
         user.DisplayName = request.DisplayName.Trim();
-        user.EmployeeId = string.IsNullOrWhiteSpace(request.EmployeeId) ? null : request.EmployeeId.Trim();
         user.Department = string.IsNullOrWhiteSpace(request.Department) ? null : request.Department.Trim();
         user.UpdatedAtUtc = DateTime.UtcNow;
         var result = await _users.UpdateAsync(user);

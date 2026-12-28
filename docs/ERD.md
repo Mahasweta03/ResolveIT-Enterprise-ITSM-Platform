@@ -7,7 +7,7 @@ erDiagram
     TEAMS ||--o{ INCIDENTS : owns
     INCIDENTS ||--|| INCIDENTSLAS : has
     INCIDENTS ||--o{ INCIDENTCOMMENTS : contains
-    INCIDENTS ||--o{ INCIDENTHISTORY : audited_by
+    INCIDENTS ||--o| INCIDENTHISTORY : audited_by
     PROBLEMRECORDS ||--o{ PROBLEMINCIDENTLINKS : links
     INCIDENTS ||--o{ PROBLEMINCIDENTLINKS : linked_to
     CHANGEREQUESTS ||--o{ CHANGEAPPROVALS : approved_by
@@ -23,7 +23,7 @@ erDiagram
 
 - An incident belongs to one creator and optionally one team and engineer.
 - Incident SLA is a one-to-one relationship with independent response and resolution deadlines.
-- Comments and history are incident-owned records.
+- Comments and history are incident-owned records. Each incident has many comments and one history row.
 - Problems can link to many incidents; each incident can belong to problem records.
 - Change requests can have multiple approval decisions.
 - Deleting a knowledge document deletes its chunks and jobs. `DocumentChunks.VectorId` is the ID of the chunk's point in Qdrant.

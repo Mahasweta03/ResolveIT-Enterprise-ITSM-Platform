@@ -6,7 +6,7 @@ SQL Server, managed with EF Core. Relations are drawn in [ERD.md](ERD.md). The c
 
 | Table | Content | Columns | Foreign keys |
 |---|---|---|---|
-| `AspNetUsers` | Accounts. Password hashes, never passwords | Id, DisplayName, IsActive, TeamId?, UserName?, NormalizedUserName?, Email?, NormalizedEmail?, EmailConfirmed, PasswordHash?, SecurityStamp?, ConcurrencyStamp?, PhoneNumber?, PhoneNumberConfirmed, TwoFactorEnabled, LockoutEnd?, LockoutEnabled, AccessFailedCount, CreatedAtUtc, UpdatedAtUtc, Department?, EmployeeId?, JobTitle?, MustChangePassword, DepartmentId? | TeamId to Teams, DepartmentId to Departments |
+| `AspNetUsers` | Accounts. Password hashes, never passwords | Id, DisplayName, IsActive, TeamId?, UserName?, NormalizedUserName?, Email?, NormalizedEmail?, EmailConfirmed, PasswordHash?, SecurityStamp?, ConcurrencyStamp?, PhoneNumber?, PhoneNumberConfirmed, TwoFactorEnabled, LockoutEnd?, LockoutEnabled, AccessFailedCount, CreatedAtUtc, UpdatedAtUtc, Department?, EmployeeId (unique, assigned automatically), JobTitle?, MustChangePassword, DepartmentId? | TeamId to Teams, DepartmentId to Departments |
 | `AspNetRoles` | Four roles | Id, Name?, NormalizedName?, ConcurrencyStamp? | None |
 | `AspNetUserRoles` | Role of each user | UserId, RoleId | UserId to AspNetUsers, RoleId to AspNetRoles |
 | `Teams` | Teams and their lead | TeamId, TeamName, Description?, TeamLeadUserId?, IsActive, CreatedAtUtc, UpdatedAtUtc | TeamLeadUserId to AspNetUsers |
@@ -21,7 +21,7 @@ SQL Server, managed with EF Core. Relations are drawn in [ERD.md](ERD.md). The c
 | `IncidentCategories` | Categories | CategoryId, CategoryName, Description?, IsActive | None |
 | `IncidentAssignments` | Assignment history | AssignmentId, IncidentId, AssignedToUserId?, AssignedByUserId, TeamId?, AssignedAtUtc, IsCurrent, AssignmentInstructions? | IncidentId to Incidents, AssignedToUserId to AspNetUsers, AssignedByUserId to AspNetUsers, TeamId to Teams |
 | `IncidentComments` | Comments. `IsInternal` marks work notes | Id, IncidentId, AuthorUserId, Body, IsInternal, CreatedAtUtc, UpdatedAtUtc | IncidentId to Incidents, AuthorUserId to AspNetUsers |
-| `IncidentHistory` | Changes shown on the ticket | Id, IncidentId, ActorUserId, Action, Details?, CreatedAtUtc, UpdatedAtUtc, NewValue?, OldValue? | IncidentId to Incidents, ActorUserId to AspNetUsers |
+| `IncidentHistory` | One row per incident: current status, latest change, and all changes as JSON in `Steps` | Id, IncidentId (unique), Status, ActorUserId, Action, Details?, OldValue?, NewValue?, Steps?, CreatedAtUtc, UpdatedAtUtc | IncidentId to Incidents, ActorUserId to AspNetUsers |
 | `IncidentAttachments` | Attached files | Id, IncidentId, FileName, ContentType, FileSize, UploadedByUserId, Content, CreatedAtUtc, UpdatedAtUtc | IncidentId to Incidents |
 | `EngineerTasks` | Tasks of engineers | Id, IncidentId, AssignedToUserId, CreatedByUserId, Title, IsCompleted, DueAtUtc?, CompletedAtUtc?, CreatedAtUtc, UpdatedAtUtc | IncidentId to Incidents |
 | `JobCategories` | Job categories | JobCategoryId, CategoryName, Description?, IsActive | None |
@@ -76,5 +76,7 @@ The API applies them when it starts. These were added for the AI features. They 
 | `20261226132657_AddAiInvestigations` | Reports and their sources |
 | `20261226135438_AddAiConversations` | Assistant conversations |
 | `20261226144542_AddAiGovernance` | Feedback, metrics, access result and correlation ID in the audit history. Moves earlier ratings into `AIFeedback`. |
+| `20261228120026_OneHistoryRowPerIncident` | Merges the history rows of each incident into one row, keeps every change in `Steps`, and deletes the extra rows |
+| `20261228131809_AssignEmployeeIds` | Employee IDs such as `EMP-1001` from the sequence `EmployeeNumbers`. Gives existing accounts without one a number, in the order in which they were created |
 
 The 13 earlier migrations belong to the original application. [DEPLOYMENT.md](DEPLOYMENT.md#migrations) shows how to review the SQL.
