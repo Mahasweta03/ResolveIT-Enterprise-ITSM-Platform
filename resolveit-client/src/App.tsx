@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Activity, ArrowLeft, Bell, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, Clock3, Download, FileBarChart, LayoutDashboard, Lightbulb, ListFilter, LogOut, Plus, Search, Settings, ShieldCheck, Sparkles, Ticket, TrendingUp, Users, Wrench, FolderKanban, RefreshCw } from 'lucide-react'
+import { Activity, ArrowLeft, Bell, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, Clock3, Download, FileBarChart, LayoutDashboard, Lightbulb, ListFilter, LogOut, Menu, Plus, Search, Settings, ShieldCheck, Sparkles, Ticket, TrendingUp, Users, Wrench, X, FolderKanban, RefreshCw } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api, getUserTimezone } from './api'
 import { ChangeManagement, SystemSettings, UserProfile } from './AdditionalPages'
@@ -25,6 +25,7 @@ import './index.css'
 import './dashboard.css'
 import './incidents.css'
 import './shell.css'
+import './responsive.css'
 
 type User = { id: string; displayName: string; email: string; employeeId?: string | null; department?: string | null; mustChangePassword?: boolean; roles?: string[] }
 type Incident = {
@@ -241,6 +242,23 @@ function Shell({ user, onLogout, children }: { user: User; onLogout: () => void;
   const adminOnly = hasAnyRole(user, ['Admin', 'Administrator'])
   const requesterDetailRoute = requesterOnly && location.pathname.startsWith('/incidents/') && location.pathname !== '/incidents/new'
 
+  // On small screens the sidebar is a menu that opens over the page.
+  const [menuOpen, setMenuOpen] = useState(false)
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false) }
+    const wide = window.matchMedia('(min-width: 1025px)')
+    const closeWhenWide = () => { if (wide.matches) setMenuOpen(false) }
+    window.addEventListener('keydown', close)
+    wide.addEventListener('change', closeWhenWide)
+    document.body.classList.add('menu-is-open')
+    return () => {
+      window.removeEventListener('keydown', close)
+      wide.removeEventListener('change', closeWhenWide)
+      document.body.classList.remove('menu-is-open')
+    }
+  }, [menuOpen])
+
   const refreshNotifications = async () => {
     setNotificationsLoading(true)
     setNotificationsError('')
@@ -315,7 +333,10 @@ function Shell({ user, onLogout, children }: { user: User; onLogout: () => void;
   const userInitials = user.displayName.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'U'
 
   return <div className={`shell${requesterOnly ? ' requester-shell' : ''}${engineerOnly ? ' engineer-shell' : ''}${managerOnly ? ' manager-shell' : ''}${adminOnly ? ' admin-shell' : ''}${requesterDetailRoute ? ' requester-detail-shell' : ''}`}>
-    <aside>
+    {menuOpen && <div className="menu-backdrop" onClick={() => setMenuOpen(false)}/>}
+    <aside id="main-menu" className={menuOpen ? 'is-open' : 'is-closed'}
+      onClick={event => { if ((event.target as HTMLElement).closest('a, .sidebar-footer button')) setMenuOpen(false) }}>
+      <button className="menu-close" type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)}><X size={20}/></button>
       <div className="brand">
         <span className="brand-mark"><ShieldCheck size={19}/></span>
         <span className="brand-copy"><strong>ResolveIT</strong><small>{requesterOnly ? 'Employee Support' : engineerOnly ? 'Engineer Workbench' : managerOnly ? 'Incident Operations' : adminOnly ? 'Admin Console' : 'ITSM &amp; SLA Platform'}</small></span>
@@ -396,6 +417,7 @@ function Shell({ user, onLogout, children }: { user: User; onLogout: () => void;
     </aside>
     <main>
       <header className="app-header">
+        <button className="menu-button" type="button" aria-label="Open menu" aria-expanded={menuOpen} aria-controls="main-menu" onClick={() => setMenuOpen(true)}><Menu size={20}/></button>
         <div className="app-page-heading"><h1>{heading.title}</h1><p>{heading.subtitle}</p></div>
         <div className="app-header-actions">
           <form className="search" onSubmit={submitSearch}>
@@ -629,8 +651,8 @@ function Dashboard() {
           {trends.some(point => point.created > 0 || point.resolved > 0) ? <ResponsiveContainer width="100%" height="100%">
             <LineChart data={trends} margin={{ top: 10, right: 12, bottom: 0, left: -18 }}>
               <CartesianGrid stroke="#e9eef5" strokeDasharray="3 4" vertical={false}/>
-              <XAxis dataKey="date" tickFormatter={value => new Date(value).toLocaleDateString(undefined, { month: 'short', day: '2-digit', timeZone: getUserTimezone() })} tickLine={false} axisLine={false} tick={{ fill: '#8190a4', fontSize: 11 }} minTickGap={22}/>
-              <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: '#8190a4', fontSize: 11 }}/>
+              <XAxis dataKey="date" tickFormatter={value => new Date(value).toLocaleDateString(undefined, { month: 'short', day: '2-digit', timeZone: getUserTimezone() })} tickLine={false} axisLine={false} tick={{ fill: '#8190a4', fontSize: 12 }} minTickGap={22}/>
+              <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: '#8190a4', fontSize: 12 }}/>
               <Tooltip labelFormatter={value => new Date(String(value)).toLocaleDateString(undefined, { timeZone: getUserTimezone() })} contentStyle={{ borderRadius: 9, border: '1px solid #e8edf4' }}/>
               <Line type="monotone" dataKey="created" name="Created" stroke="#2563eb" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }}/>
               <Line type="monotone" dataKey="resolved" name="Resolved" stroke="#16a16a" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }}/>
