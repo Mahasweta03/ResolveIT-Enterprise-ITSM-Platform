@@ -237,11 +237,19 @@ export function KnowledgeBase({ user }: { user: KnowledgeUser }) {
         if (active) { setCategories(categoryResponse.data); setDepartments(departmentResponse.data) }
       })
       .catch(() => { if (active) setError('Filter options could not be loaded.') })
-    if (isAdmin) api.get('/api/ai/status')
+    return () => { active = false }
+  }, [])
+  useEffect(() => {
+    if (!isAdmin) return
+    let active = true
+    const check = () => api.get('/api/ai/status')
       .then(({ data }) => { if (active) setAiAvailable(data.available) })
       .catch(() => { if (active) setAiAvailable(false) })
-    return () => { active = false }
-  }, [isAdmin])
+    if (aiAvailable) { void check(); return () => { active = false } }
+    // While the notice is shown, look again, so that it goes away when the service starts.
+    const timer = window.setInterval(check, 15000)
+    return () => { active = false; window.clearInterval(timer) }
+  }, [isAdmin, aiAvailable])
   const waiting = items.some(isBusy)
   useEffect(() => {
     if (!waiting) return

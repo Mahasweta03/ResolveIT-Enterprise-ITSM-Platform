@@ -196,8 +196,8 @@ export function Trend({ title, unit, rows }: { title: string; unit: string; rows
     <div className="intel-chart"><ResponsiveContainer width="100%" height="100%">
       <AreaChart data={rows} margin={{ top: 10, right: 14, bottom: 0, left: -18 }}>
         <CartesianGrid vertical={false} stroke="#e6eaf0"/>
-        <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: '#d5dce6' }} tick={{ fontSize: 11, fill: '#5b6b80' }} minTickGap={28}/>
-        <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#5b6b80' }}/>
+        <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: '#d5dce6' }} tick={{ fontSize: 12, fill: '#5b6b80' }} minTickGap={28}/>
+        <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#5b6b80' }}/>
         <Tooltip cursor={{ stroke: '#94a3b8' }} formatter={value => [value, unit]} labelFormatter={(_, payload) => payload[0]?.payload.range ?? ''}/>
         <Area type="linear" dataKey="count" stroke="#257de0" strokeWidth={2} fill="#257de0" fillOpacity={0.1} activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }}/>
       </AreaChart>

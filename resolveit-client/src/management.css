@@ -12,20 +12,20 @@
 
 .management-heading h1 {
   margin: 0 0 6px;
-  font-size: 26px;
+  font-size: var(--text-2xl);
   letter-spacing: -0.035em;
 }
 
 .management-heading p:not(.management-eyebrow) {
   margin: 0;
   color: #78869a;
-  font-size: 13px;
+  font-size: var(--text-base);
 }
 
 .management-eyebrow {
   margin: 0 0 7px;
   color: #73829a;
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.1em;
 }
@@ -45,7 +45,7 @@
   margin: 0 0 15px;
   padding: 11px 13px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .management-alert-error {
@@ -114,12 +114,12 @@
 .management-summary small {
   align-self: end;
   color: #77859a;
-  font-size: 11px;
+  font-size: var(--text-sm);
 }
 
 .management-summary strong {
   align-self: start;
-  font-size: 21px;
+  font-size: var(--text-2xl);
   line-height: 1.3;
 }
 
@@ -133,13 +133,13 @@
 
 .management-section-heading h2 {
   margin: 0 0 4px;
-  font-size: 15px;
+  font-size: var(--text-md);
 }
 
 .management-section-heading p {
   margin: 0;
   color: #8a96a8;
-  font-size: 11px;
+  font-size: var(--text-sm);
 }
 
 .management-section-heading > span {
@@ -147,7 +147,7 @@
   border-radius: 20px;
   color: #5e6d82;
   background: #edf1f6;
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -156,7 +156,7 @@
   padding: 38px 16px;
   color: #8491a4;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .management-empty {
@@ -176,11 +176,11 @@
 
 .management-empty strong {
   color: #344256;
-  font-size: 13px;
+  font-size: var(--text-base);
 }
 
 .management-empty span {
-  font-size: 11px;
+  font-size: var(--text-sm);
 }
 
 .management-empty.compact {
@@ -240,7 +240,7 @@
   align-items: center;
   gap: 6px;
   color: #20815f;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .team-active-label i,
@@ -253,14 +253,14 @@
 
 .team-card h3 {
   margin: 13px 0 5px;
-  font-size: 15px;
+  font-size: var(--text-md);
 }
 
 .team-description {
   min-height: 30px;
   margin: 0;
   color: #8591a2;
-  font-size: 11px;
+  font-size: var(--text-sm);
   line-height: 1.45;
 }
 
@@ -280,7 +280,7 @@
   border-radius: 50%;
   color: #425f9d;
   background: #e8eefb;
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 
@@ -295,13 +295,13 @@
 .team-lead small,
 .user-identity small {
   color: #8a96a8;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .team-lead strong {
   overflow: hidden;
   color: #344256;
-  font-size: 11px;
+  font-size: var(--text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -327,12 +327,12 @@
 
 .team-metrics small {
   color: #8b97a8;
-  font-size: 9px;
+  font-size: var(--text-xs);
 }
 
 .team-metrics strong {
   color: #2d3b50;
-  font-size: 15px;
+  font-size: var(--text-md);
 }
 
 .team-metrics strong.text-warning {
@@ -350,13 +350,13 @@
   border: 0;
   color: #4a59ae;
   background: transparent;
-  font-size: 11px;
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
 }
 
 .team-manage-button span {
-  font-size: 17px;
+  font-size: var(--text-lg);
 }
 
 .management-text-button {
@@ -404,7 +404,7 @@
   outline: 0;
   color: #2d3b50;
   background: transparent;
-  font-size: 11px;
+  font-size: var(--text-sm);
 }
 
 .management-toolbar select,
@@ -415,7 +415,7 @@
   border-radius: 7px;
   color: #435168;
   background: #fff;
-  font-size: 11px;
+  font-size: var(--text-sm);
 }
 
 .management-table-scroll {
@@ -430,14 +430,14 @@
   padding: 10px 12px;
   color: #8995a6;
   background: #fafbfd;
-  font-size: 9px;
+  font-size: var(--text-xs);
   letter-spacing: 0.06em;
 }
 
 .management-table td {
   padding: 12px;
   color: #536176;
-  font-size: 11px;
+  font-size: var(--text-sm);
 }
 
 .management-table td:first-child {
@@ -453,7 +453,7 @@
 .user-identity strong {
   overflow: hidden;
   color: #2b394d;
-  font-size: 11px;
+  font-size: var(--text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -473,7 +473,7 @@
   border-radius: 20px;
   color: #566784;
   background: #eef2f8;
-  font-size: 9px;
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 
@@ -501,7 +501,7 @@
 
 .user-status {
   color: #7a8799;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .user-status:not(.is-active) i {
@@ -534,13 +534,13 @@
 .problem-list-heading h2 {
   margin: 0 0 4px;
   color: #27364b;
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 
 .problem-list-heading p {
   margin: 0;
   color: #8b97a8;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .problem-search {
@@ -617,14 +617,14 @@
 .problem-list-item-content strong {
   overflow: hidden;
   color: #344256;
-  font-size: 11px;
+  font-size: var(--text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .problem-list-item-content small {
   color: #8995a6;
-  font-size: 9px;
+  font-size: var(--text-xs);
 }
 
 .problem-list-item-content small span {
@@ -633,7 +633,7 @@
 
 .problem-item-arrow {
   color: #9aa5b4;
-  font-size: 20px;
+  font-size: var(--text-xl);
 }
 
 .problem-detail-panel {
@@ -656,20 +656,20 @@
 .problem-detail-heading h2 {
   margin: 9px 0 5px;
   color: #26354a;
-  font-size: 17px;
+  font-size: var(--text-lg);
   letter-spacing: -0.02em;
 }
 
 .problem-detail-heading p {
   margin: 0;
   color: #8a96a8;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .problem-detail-heading > button {
   flex: 0 0 auto;
   padding: 8px 11px;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .problem-status-chip {
@@ -678,7 +678,7 @@
   border-radius: 20px;
   color: #956218;
   background: #fff4df;
-  font-size: 9px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -711,7 +711,7 @@
   flex-direction: column;
   gap: 6px;
   color: #536176;
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -729,7 +729,7 @@
   outline-color: #9c96e3;
   color: #344256;
   background: #fff;
-  font-size: 11px;
+  font-size: var(--text-sm);
   font-weight: 400;
 }
 
@@ -777,7 +777,7 @@
 .problem-linked-incidents h3 {
   margin: 0;
   color: #3b4a60;
-  font-size: 11px;
+  font-size: var(--text-sm);
 }
 
 .problem-linked-incidents > div:first-child > span {
@@ -789,13 +789,13 @@
   border-radius: 10px;
   color: #63718a;
   background: #edf1f6;
-  font-size: 9px;
+  font-size: var(--text-xs);
 }
 
 .problem-linked-incidents p {
   margin: 8px 0 0;
   color: #8c98a9;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .problem-ticket-list {
@@ -814,7 +814,7 @@
   border-radius: 6px;
   color: #476092;
   background: white;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .problem-detail-empty {
@@ -831,11 +831,11 @@
 
 .problem-detail-empty strong {
   color: #38475b;
-  font-size: 13px;
+  font-size: var(--text-base);
 }
 
 .problem-detail-empty span {
-  font-size: 11px;
+  font-size: var(--text-sm);
 }
 
 .management-overlay {
@@ -870,7 +870,7 @@
 .management-modal h2 {
   margin: 0;
   color: #26354a;
-  font-size: 16px;
+  font-size: var(--text-md);
 }
 
 .management-icon-button {
@@ -906,7 +906,7 @@
   border-radius: 7px;
   color: #516078;
   background: #fff;
-  font-size: 11px;
+  font-size: var(--text-sm);
   cursor: pointer;
 }
 
@@ -942,7 +942,7 @@
 .management-member-list > p {
   margin: 0 0 11px;
   color: #8491a3;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .management-member-row {
@@ -963,12 +963,12 @@
 
 .management-member-name strong {
   color: #344256;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .management-member-name small {
   color: #8b97a8;
-  font-size: 9px;
+  font-size: var(--text-xs);
 }
 
 .management-member-row select {
@@ -979,7 +979,7 @@
   border-radius: 6px;
   color: #46556c;
   background: #fff;
-  font-size: 9px;
+  font-size: var(--text-xs);
 }
 
 .management-member-row > button {
@@ -989,7 +989,7 @@
   border-radius: 5px;
   color: #4c5db4;
   background: #f0efff;
-  font-size: 9px;
+  font-size: var(--text-xs);
   cursor: pointer;
 }
 
@@ -1015,11 +1015,11 @@
   }
 
   .team-card-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0,1fr);
   }
 
   .problem-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0,1fr);
   }
 
   .problem-list {
@@ -1033,7 +1033,7 @@
   }
 
   .management-summary {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0,1fr);
     gap: 9px;
   }
 
@@ -1064,7 +1064,7 @@
 
   .problem-detail-grid,
   .management-form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0,1fr);
   }
 
   .problem-detail-heading {
@@ -1094,6 +1094,6 @@
   border-radius: 6px;
   background: #fff;
   color: #34445a;
-  font-size: 10px;
+  font-size: var(--text-xs);
   cursor: pointer;
 }

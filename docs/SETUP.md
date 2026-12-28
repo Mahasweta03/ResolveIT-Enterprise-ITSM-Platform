@@ -82,6 +82,24 @@ dotnet user-secrets set "AiService:ApiKey" "<AI_SERVICE_API_KEY from .env>" --pr
 
 Restart the API. Administrators can check the connection at `GET /api/ai/status`.
 
+### Without Docker
+
+Docker Desktop needs a lot of memory. On Windows, the AI service and Qdrant can also run directly. Install them once, in `%LOCALAPPDATA%\ResolveIT\ai`:
+
+1. Download `qdrant-x86_64-pc-windows-msvc.zip` from the [Qdrant 1.21.0 release](https://github.com/qdrant/qdrant/releases/tag/v1.21.0) and put `qdrant.exe` in the folder `qdrant-1.21.0`.
+2. Create the Python 3.11 environment:
+
+```powershell
+py -3.11 -m venv "$env:LOCALAPPDATA\ResolveIT\ai\venv"
+& "$env:LOCALAPPDATA\ResolveIT\ai\venv\Scripts\python.exe" -m pip install -r ai-service/requirements.txt
+```
+
+Set the same user secrets as above, then start both programs and keep the window open:
+
+```powershell
+py -3.11 scripts/start_ai.py
+```
+
 Uploaded files are stored in `%LOCALAPPDATA%\ResolveIT\documents`. Set `KnowledgeBase:StoragePath` to use another folder.
 
 ## Demo incidents

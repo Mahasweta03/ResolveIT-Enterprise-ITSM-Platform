@@ -1,0 +1,247 @@
+/* Loaded last. The layout for small screens that all pages share. Text sizes are defined in index.css. */
+.menu-button,
+.menu-close {
+  display: none;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border: 1px solid #dfe6ef;
+  border-radius: 8px;
+  color: #52657e;
+  background: #fff;
+  cursor: pointer;
+}
+
+/* A page inside a page: the outer one already has the padding. */
+.shell .content .content {
+  padding: 0;
+}
+
+.shell .content td :is(a, button) {
+  white-space: nowrap;
+}
+
+/* On very wide screens the page title and the content keep the same edges. */
+.shell main > :is(.app-header, .content) {
+  padding-inline: max(24px, (100% - 1720px) / 2);
+}
+
+/* Long words and addresses break instead of widening the page. */
+.shell .content {
+  overflow-wrap: anywhere;
+}
+
+.shell .content :is(table, button, .badge, h1, h2, h3, dt) {
+  overflow-wrap: break-word;
+}
+
+/* Lets cards become narrower than their content. Does not override any width set elsewhere. */
+:where(.shell .content) :where(div, section, article, header, form, label, dl, dd) {
+  min-width: 0;
+}
+
+/* Keeps the star of a required field behind its name. */
+.shell .requester-create-fields label:has(> em) {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 4px;
+}
+
+.shell .requester-create-fields label:has(> em) > :is(input, select, textarea) {
+  flex: 1 0 100%;
+}
+
+.shell .content .reports-select-wrap select {
+  width: auto;
+}
+
+/* The left edge of every page lines up with its title. */
+.shell :is(.incident-detail-page, .sla-monitor-page, .sla-policy-page) {
+  max-width: none;
+}
+
+.shell :is(.create-incident-layout, .profile-summary-card, .profile-form, .settings-page > form, .settings-local-note) {
+  margin-left: 0;
+}
+
+/* Tables scroll sideways in their card. Wide ones keep readable columns. */
+.shell .content table:has(th:nth-child(5)) {
+  min-width: 720px;
+}
+
+.shell .content :is(img, video, canvas) {
+  max-width: 100%;
+}
+
+.shell .content :is(input, select, textarea) {
+  max-width: 100%;
+}
+
+/* Tablets and phones: the sidebar becomes a menu. */
+@media (max-width: 1024px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shell > aside {
+    position: fixed;
+    z-index: 60;
+    inset: 0 auto 0 0;
+    width: min(300px, 86vw);
+    height: auto;
+    box-shadow: 0 0 40px rgb(15 23 42 / 35%);
+    transition: transform 0.2s ease, visibility 0.2s;
+  }
+
+  .shell > aside.is-closed {
+    visibility: hidden;
+    transform: translateX(-105%);
+  }
+
+  .shell nav a {
+    min-height: 44px;
+  }
+
+  .menu-backdrop {
+    position: fixed;
+    z-index: 50;
+    inset: 0;
+    background: rgb(15 23 42 / 50%);
+  }
+
+  body.menu-is-open {
+    overflow: hidden;
+  }
+
+  .menu-button {
+    display: grid;
+  }
+
+  .menu-close {
+    position: absolute;
+    z-index: 1;
+    top: 26px;
+    right: 14px;
+    display: grid;
+    border-color: transparent;
+    color: #cbd5e1;
+    background: transparent;
+  }
+
+  .shell :is(.engineer-dashboard-grid, .engineer-notes-grid, .manager-dashboard-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shell main > .app-header {
+    height: auto;
+    gap: 12px;
+    padding: 12px 20px;
+  }
+
+  .app-header-actions .search {
+    width: 190px;
+  }
+
+  .app-page-heading {
+    flex: 1 1 0;
+  }
+
+  .app-page-heading h1,
+  .incident-detail-title h1 {
+    white-space: normal;
+  }
+
+  .shell main > .content {
+    padding: 20px;
+  }
+
+  /* This page has its own heading, but still needs the menu. */
+  .requester-detail-shell > main > .app-header {
+    display: flex;
+  }
+}
+
+@media (max-width: 767px) {
+  .shell main > .app-header {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+
+  .app-page-heading p {
+    white-space: normal;
+  }
+
+  .app-header-actions {
+    flex: 1 1 100%;
+  }
+
+  .app-header-actions .search {
+    width: auto;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .shell main > .content {
+    padding: 16px;
+  }
+
+  /* The page title takes more rows here. dvh leaves out the address bar of the browser. */
+  .shell .assistant {
+    height: calc(100vh - 170px);
+    height: calc(100dvh - 170px);
+  }
+
+  .shell .content .incident-triage-table {
+    min-width: 900px;
+  }
+
+  /* iPhones zoom in on fields with smaller text. */
+  .shell :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+    font-size: var(--text-md);
+  }
+}
+
+/* The filters are in a column here. */
+@media (max-width: 620px) {
+  .shell .kb-toolbar input {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .shell .incident-filter-panel > label {
+    flex: 1 1 100%;
+  }
+
+  .shell .incident-filter-panel > label:not(.incident-search) > select {
+    flex: 1;
+  }
+
+  .shell .incident-filter-panel > label:not(.incident-search) {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .app-page-heading h1 {
+    font-size: var(--text-xl);
+  }
+
+  .app-header-actions .header-create-button {
+    width: 40px;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .shell main > .content {
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell > aside {
+    transition: none;
+  }
+}
