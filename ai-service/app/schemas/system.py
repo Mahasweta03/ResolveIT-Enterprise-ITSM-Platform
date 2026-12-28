@@ -12,4 +12,7 @@ class SystemStatus(BaseModel):
     version: str
     environment: str
     uptime_seconds: float
+    embedding_model: str
+    language_model: str
+    language_model_configured: bool
     qdrant: Literal["available", "unauthorized", "unavailable"]

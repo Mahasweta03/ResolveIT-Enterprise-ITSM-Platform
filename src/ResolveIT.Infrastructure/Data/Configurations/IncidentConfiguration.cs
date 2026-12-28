@@ -10,6 +10,9 @@ public sealed class IncidentConfiguration : IEntityTypeConfiguration<Incident>
     {
         builder.Property(incident => incident.Category).HasMaxLength(100);
         builder.Property(incident => incident.ResolutionSummary).HasColumnType("nvarchar(max)");
+        builder.Property(incident => incident.Application).HasMaxLength(120);
+        builder.Property(incident => incident.ErrorMessage).HasMaxLength(4000);
+        builder.Property(incident => incident.RootCause).HasMaxLength(4000);
         builder.HasIndex(incident => incident.TicketNumber).IsUnique();
         builder.HasIndex(incident => incident.Status);
         builder.HasIndex(incident => incident.Priority);
@@ -31,7 +34,7 @@ public sealed class IncidentConfiguration : IEntityTypeConfiguration<Incident>
             .HasForeignKey<IncidentSla>(sla => sla.IncidentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(incident => incident.Comments).WithOne(comment => comment.Incident)
             .HasForeignKey(comment => comment.IncidentId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasMany(incident => incident.History).WithOne(history => history.Incident)
-            .HasForeignKey(history => history.IncidentId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(incident => incident.History).WithOne(history => history.Incident)
+            .HasForeignKey<IncidentHistory>(history => history.IncidentId).OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -77,10 +77,7 @@ public class UsersController : ControllerBase
         }
         if (request.OnboardingMethod is not ("activationLink" or "temporaryPassword"))
             return BadRequest(new { message = "Choose a valid onboarding method." });
-        if (request.OnboardingMethod == "activationLink" &&
-            !_environment.IsDevelopment() && !_environment.IsEnvironment("Testing") && !_email.IsConfigured)
-            return StatusCode(StatusCodes.Status503ServiceUnavailable,
-                new { message = "Account invitations require configured SMTP email delivery." });
+        if (request.OnboardingMethod == "activationLink" && !CanInvite) return InvitationsUnavailable();
 
         var email = request.Email.Trim().ToLowerInvariant();
         if (await _users.FindByEmailAsync(email) is not null)
@@ -93,7 +90,6 @@ public class UsersController : ControllerBase
             UserName = email,
             Email = email,
             DisplayName = request.DisplayName.Trim(),
-            EmployeeId = string.IsNullOrWhiteSpace(request.EmployeeId) ? null : request.EmployeeId.Trim(),
             Department = string.IsNullOrWhiteSpace(request.Department) ? null : request.Department.Trim(),
             DepartmentId = department?.Id,
             DepartmentRecord = department,
@@ -128,15 +124,7 @@ public class UsersController : ControllerBase
                 user.CreatedAtUtc);
             await _db.SaveChangesAsync(cancellationToken);
 
-            string? setupUrl = null;
-            if (temporaryPassword is null)
-            {
-                var token = await _users.GenerateUserTokenAsync(user, TokenOptions.DefaultProvider, "ResolveIT.AccountSetup");
-                setupUrl = BuildAccountUrl("/account/setup-password", user.Id, token);
-            }
-            if (setupUrl is not null && _email.IsConfigured)
-                await _email.SendAsync(user.Email!, "Your ResolveIT invitation",
-                    $"Hello {user.DisplayName},\n\nAn administrator created your ResolveIT account. Set your password using this one-time link:\n\n{setupUrl}\n\nThe link expires in two hours.", cancellationToken);
+            var setupUrl = temporaryPassword is null ? await SendInvitationAsync(user, cancellationToken) : null;
 
             if (transaction is not null) await transaction.CommitAsync(cancellationToken);
             return CreatedAtAction(nameof(Get), new { id = user.Id }, new
@@ -159,6 +147,53 @@ public class UsersController : ControllerBase
         {
             if (transaction is not null) await transaction.DisposeAsync();
         }
+    }
+
+    /// <summary>Sends a new link to someone who has not set a password yet. Earlier links stop working.</summary>
+    [HttpPost("{id}/invitation")]
+    [Authorize(Roles = ApplicationRoles.Admin + "," + ApplicationRoles.LegacyAdmin)]
+    public async Task<IActionResult> ResendInvitation(string id, CancellationToken cancellationToken)
+    {
+        var user = await _users.FindByIdAsync(id);
+        if (user is null) return NotFound();
+        if (user.EmailConfirmed || await _users.HasPasswordAsync(user))
+            return Conflict(new { message = "This account is already set up. The user can reset a forgotten password on the sign-in page." });
+        if (!CanInvite) return InvitationsUnavailable();
+
+        // If the email cannot be sent, the earlier link keeps working.
+        await using var transaction = _db.Database.IsRelational() ? await _db.Database.BeginTransactionAsync(cancellationToken) : null;
+        try
+        {
+            var stamp = await _users.UpdateSecurityStampAsync(user);
+            if (!stamp.Succeeded) return Conflict(new { message = "This account was changed at the same time. Try again." });
+            _audit.Record(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value,
+                "Invitation sent again", "User", user.Id, null, DateTime.UtcNow);
+            await _db.SaveChangesAsync(cancellationToken);
+            var setupUrl = await SendInvitationAsync(user, cancellationToken);
+            if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+            return Ok(new { user.Id, user.DisplayName, invitationSent = _email.IsConfigured, setupUrl = _environment.IsDevelopment() ? setupUrl : null });
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            _logger.LogError(error, "Sending the invitation again failed for user {UserId}", user.Id);
+            return StatusCode(StatusCodes.Status502BadGateway, new { message = "The invitation could not be delivered. Try again later." });
+        }
+    }
+
+    // Without email, the link is only shown to the administrator on a development computer.
+    private bool CanInvite => _email.IsConfigured || _environment.IsDevelopment() || _environment.IsEnvironment("Testing");
+
+    private ObjectResult InvitationsUnavailable() => StatusCode(StatusCodes.Status503ServiceUnavailable,
+        new { message = "Account invitations require configured SMTP email delivery." });
+
+    private async Task<string> SendInvitationAsync(ApplicationUser user, CancellationToken cancellationToken)
+    {
+        var token = await _users.GenerateUserTokenAsync(user, TokenOptions.DefaultProvider, "ResolveIT.AccountSetup");
+        var setupUrl = BuildAccountUrl("/account/setup-password", user.Id, token);
+        if (_email.IsConfigured)
+            await _email.SendAsync(user.Email!, "Your ResolveIT invitation",
+                $"Hello {user.DisplayName},\n\nAn administrator created your ResolveIT account. Set your password using this one-time link:\n\n{setupUrl}\n\nThe link expires in two hours.", cancellationToken);
+        return setupUrl;
     }
 
     private static string CreateTemporaryPassword()

@@ -17,14 +17,14 @@
 
 .reports-heading h1 {
   margin: 0 0 4px;
-  font-size: 24px;
+  font-size: var(--text-2xl);
   letter-spacing: -0.035em;
 }
 
 .reports-heading p {
   margin: 0;
   color: #78869a;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .reports-heading-export {
@@ -37,7 +37,7 @@
   border-radius: 8px;
   color: #fff;
   background: #172033;
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -74,7 +74,7 @@
   border-radius: 7px;
   color: #344256;
   background: #f9fbfd;
-  font-size: 11px;
+  font-size: var(--text-sm);
 }
 
 .period-select-wrap select {
@@ -93,7 +93,7 @@
   border-radius: 7px;
   color: #344256;
   background: #fff;
-  font-size: 11px;
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -109,7 +109,7 @@
   align-items: center;
   gap: 8px;
   color: #66758a;
-  font-size: 11px;
+  font-size: var(--text-sm);
 }
 
 .reports-custom-dates input {
@@ -119,7 +119,7 @@
   border-radius: 6px;
   background: #fff;
   color: #344256;
-  font-size: 11px;
+  font-size: var(--text-sm);
 }
 
 .reports-error {
@@ -129,7 +129,7 @@
   border-radius: 8px;
   color: #a32929;
   background: #fff0ef;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .reports-kpis {
@@ -153,11 +153,11 @@
 
 .reports-kpi > span {
   color: #65748a;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .reports-kpi-value {
-  font-size: 19px;
+  font-size: var(--text-xl);
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
@@ -183,7 +183,7 @@
   padding: 24px;
   color: #8794a7;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .sr-only {
@@ -207,7 +207,7 @@
   }
 
   .reports-heading h1 {
-    font-size: 20px;
+    font-size: var(--text-xl);
   }
 
   .reports-toolbar {
@@ -225,7 +225,7 @@
   }
 
   .reports-kpis {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0,1fr);
   }
 
   .reports-custom-dates {

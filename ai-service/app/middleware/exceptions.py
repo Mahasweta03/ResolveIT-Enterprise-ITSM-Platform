@@ -7,6 +7,7 @@ from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse
 
 from app.schemas.errors import ErrorEnvelope, FieldError, ValidationErrorEnvelope
+from app.services.errors import DependencyError, DocumentError
 
 logger = structlog.stdlib.get_logger("app")
 
@@ -39,6 +40,14 @@ def install_exception_handlers(app: FastAPI) -> None:
         details = [FieldError(field=".".join(map(str, e["loc"])), message=e["msg"]) for e in exc.errors()]
         return _respond(422, ValidationErrorEnvelope(
             message="The request is not valid", request_id=_request_id(request), details=details))
+
+    @app.exception_handler(DocumentError)
+    async def document_error(request: Request, exc: DocumentError):
+        return error_response(request, 422, "document_error", str(exc))
+
+    @app.exception_handler(DependencyError)
+    async def dependency_error(request: Request, exc: DependencyError):
+        return error_response(request, 503, "dependency_error", str(exc))
 
     @app.exception_handler(Exception)
     async def unhandled_error(request: Request, exc: Exception):

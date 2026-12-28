@@ -1,0 +1,38 @@
+.ai-investigation { color: #34445a; font-size: var(--text-sm); line-height: 1.55; }
+.ai-investigation .ai-run { min-height: 30px; padding: 0 12px; font-size: var(--text-sm); }
+.ai-investigation p { margin: 6px 0; overflow-wrap: anywhere; }
+.ai-investigation h4 { margin: 10px 0 0; color: #64748b; font-size: var(--text-xs); }
+.ai-investigation ul,
+.ai-investigation ol { margin: 6px 0; padding-left: 20px; }
+.ai-investigation li { margin: 6px 0; overflow-wrap: anywhere; }
+.ai-investigation small { display: block; color: #64748b; font-size: var(--text-xs); }
+.ai-investigation blockquote { margin: 5px 0; padding: 5px 10px; border-left: 3px solid #d7e1ef; background: #f8fafc; white-space: pre-wrap; }
+
+.ai-progress { display: flex; align-items: center; gap: 8px; }
+.ai-spinner { flex: none; width: 13px; height: 13px; border: 2px solid #d7e1ef; border-top-color: #2563eb; border-radius: 50%; animation: ai-spin 0.8s linear infinite; }
+@keyframes ai-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ai-spinner { animation: none; } }
+
+.ai-review,
+.ai-outdated { padding: 8px 10px; border: 1px solid #cfdcf5; border-radius: 6px; background: #f3f7ff; }
+.ai-outdated,
+.ai-approval { border: 1px solid #e3c27a; background: #fff8e6; color: #7a5200; }
+.ai-approval { margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: var(--text-xs); font-weight: 700; white-space: nowrap; }
+
+.ai-ratings { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0; }
+.ai-rating { padding: 3px 9px; border-radius: 999px; background: #eef2f7; color: #44546a; font-size: var(--text-xs); font-weight: 700; }
+.ai-rating-strong,
+.ai-rating-high { background: #e3f6ea; color: #17643a; }
+.ai-rating-moderate,
+.ai-rating-medium { background: #e8f0ff; color: #1d4a9e; }
+.ai-rating-weak,
+.ai-rating-low { background: #fff3d9; color: #7a5200; }
+
+.ai-section { padding: 9px 0; border-top: 1px solid #e8edf3; }
+.ai-section > summary { color: #1b2940; font-size: var(--text-sm); font-weight: 700; cursor: pointer; }
+.ai-incident { padding: 6px 0; }
+.ai-incident > summary { cursor: pointer; }
+.ai-missing { color: #64748b; }
+
+.ai-cite { min-width: 17px; margin: 0 1px; padding: 0 4px; border: 1px solid #cfdcf5; border-radius: 4px; background: #f3f7ff; color: #1d4a9e; font-size: var(--text-xs); cursor: pointer; }
+

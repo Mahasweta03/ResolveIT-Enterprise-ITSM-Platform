@@ -276,7 +276,6 @@ function readTimezone(userId: string) {
 export function UserProfile({ user, onUserUpdate, expiresAtUtc }: { user: SessionUser; onUserUpdate: (user: SessionUser) => void; expiresAtUtc: string }) {
   const initialTimezone = readTimezone(user.id)
   const [displayName, setDisplayName] = useState(user.displayName)
-  const [employeeId, setEmployeeId] = useState(user.employeeId || '')
   const [department, setDepartment] = useState(user.department || '')
   const [timezone, setTimezone] = useState(initialTimezone.value)
   const [error, setError] = useState(initialTimezone.error)
@@ -291,7 +290,7 @@ export function UserProfile({ user, onUserUpdate, expiresAtUtc }: { user: Sessio
     setError('')
     setSuccess('')
     try {
-      const response = await api.put('/api/auth/profile', { displayName: displayName.trim(), employeeId: employeeId.trim() || null, department: department.trim() || null })
+      const response = await api.put('/api/auth/profile', { displayName: displayName.trim(), department: department.trim() || null })
       const updatedUser = { ...user, ...response.data }
       onUserUpdate(updatedUser)
       localStorage.setItem(`resolveit-timezone-${user.id}`, timezone)
@@ -318,7 +317,7 @@ export function UserProfile({ user, onUserUpdate, expiresAtUtc }: { user: Sessio
       <h2>Update Profile &amp; Security</h2>
       <div className="profile-form-columns">
         <label>Full name<input required maxLength={200} value={displayName} onChange={event => setDisplayName(event.target.value)} /></label>
-        <label>Employee ID<input maxLength={100} value={employeeId} onChange={event => setEmployeeId(event.target.value)} /></label>
+        <label>Employee ID<input value={user.employeeId||''} readOnly title="Assigned automatically"/></label>
         <label>Department<input maxLength={120} value={department} onChange={event => setDepartment(event.target.value)} /></label>
         <label>Display timezone<select value={timezone} onChange={event => setTimezone(event.target.value)}>{timezones.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       </div>

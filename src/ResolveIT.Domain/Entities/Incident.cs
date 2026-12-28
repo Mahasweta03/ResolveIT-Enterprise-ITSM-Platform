@@ -21,11 +21,17 @@ public class Incident : BaseEntity
     public Guid? TeamId { get; set; }
     public Team? Team { get; set; }
     public string? ResolutionSummary { get; set; }
+    public string? Application { get; set; }
+    public string? ErrorMessage { get; set; }
+    public string? RootCause { get; set; }
+    public string? TroubleshootingSteps { get; set; }
+    /// <summary>Invented for demonstrations. Never a real incident.</summary>
+    public bool IsDemoData { get; set; }
     public DateTime? ResolvedAtUtc { get; set; }
     public DateTime? ClosedAtUtc { get; set; }
     public IncidentSla? Sla { get; set; }
     public ICollection<IncidentComment> Comments { get; set; } = new List<IncidentComment>();
-    public ICollection<IncidentHistory> History { get; set; } = new List<IncidentHistory>();
+    public IncidentHistory? History { get; set; }
 }
 
 public class IncidentCategory
@@ -60,13 +66,42 @@ public class IncidentComment : BaseEntity
     public bool IsInternal { get; set; }
 }
 
+/// <summary>One row per incident. The row shows the current status and the latest change; Steps keeps every change.</summary>
 public class IncidentHistory : BaseEntity
 {
     public Guid IncidentId { get; set; }
     public Incident Incident { get; set; } = null!;
+    /// <summary>Always the same as the status of the incident.</summary>
+    public IncidentStatus Status { get; set; } = IncidentStatus.New;
     public string ActorUserId { set; get; } = string.Empty;
     public string Action { get; set; } = string.Empty;
     public string? Details { get; set; }
     public string? OldValue { get; set; }
     public string? NewValue { get; set; }
+    /// <summary>Every change, oldest first. Stored as JSON in one column.</summary>
+    public List<IncidentHistoryStep> Steps { get; set; } = [];
+
+    public IncidentHistoryStep Record(IncidentStatus status, string actorUserId, string action, string? details, DateTime now,
+        string? oldValue = null, string? newValue = null)
+    {
+        var step = new IncidentHistoryStep
+        {
+            ActorUserId = actorUserId, Action = action, Details = details, OldValue = oldValue, NewValue = newValue, CreatedAtUtc = now
+        };
+        if (Steps.Count == 0) CreatedAtUtc = now;
+        Steps.Add(step);
+        (Status, ActorUserId, Action, Details, OldValue, NewValue, UpdatedAtUtc) = (status, actorUserId, action, details, oldValue, newValue, now);
+        return step;
+    }
+}
+
+public class IncidentHistoryStep
+{
+    public Guid StepId { get; set; } = Guid.NewGuid();
+    public string ActorUserId { get; set; } = string.Empty;
+    public string Action { get; set; } = string.Empty;
+    public string? Details { get; set; }
+    public string? OldValue { get; set; }
+    public string? NewValue { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
 }

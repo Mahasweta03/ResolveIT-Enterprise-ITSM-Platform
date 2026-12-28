@@ -21,7 +21,7 @@
 .shell nav .nav-section {
   margin: 12px 10px 4px;
   color: #8d9bb0;
-  font-size: 9px;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -37,7 +37,7 @@
 
 .executive-heading h1 {
   margin: 0 0 4px;
-  font-size: 24px;
+  font-size: var(--text-2xl);
   letter-spacing: -0.5px;
   color: #172033;
 }
@@ -46,7 +46,7 @@
 .panel-heading p {
   margin: 0;
   color: #748196;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .executive-heading p span {
@@ -62,7 +62,7 @@
   border-radius: 999px;
   background: #f0fbf4;
   color: #16834e;
-  font-size: 11px;
+  font-size: var(--text-sm);
   font-weight: 650;
 }
 
@@ -106,7 +106,7 @@
   border-radius: 6px;
   background: transparent;
   color: #526074;
-  font-size: 11px;
+  font-size: var(--text-sm);
 }
 
 .period-tabs button {
@@ -134,7 +134,7 @@
 .custom-dates label {
   gap: 4px;
   color: #718096;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .custom-dates input {
@@ -197,7 +197,7 @@
 .metric-topline {
   gap: 8px;
   color: #66748a;
-  font-size: 11px;
+  font-size: var(--text-sm);
   font-weight: 550;
 }
 
@@ -213,7 +213,7 @@
 
 .metric-value-row strong {
   color: #172033;
-  font-size: 23px;
+  font-size: var(--text-2xl);
   font-weight: 720;
   line-height: 1.1;
   letter-spacing: -0.5px;
@@ -222,7 +222,7 @@
 .metric-value-row small {
   overflow: hidden;
   color: #758398;
-  font-size: 9px;
+  font-size: var(--text-xs);
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -273,7 +273,7 @@
 .panel-title-row h2 {
   margin: 0;
   color: #192438;
-  font-size: 13px;
+  font-size: var(--text-base);
   font-weight: 680;
 }
 
@@ -283,7 +283,7 @@
 
 .panel-action {
   margin-left: auto;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .panel-action a,
@@ -304,7 +304,7 @@
   min-height: 25px;
   margin-bottom: 4px;
   color: #506078;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .trend-meta > span,
@@ -333,12 +333,12 @@
   padding-left: 12px;
   border-left: 1px solid #e5eaf1;
   color: #16834e;
-  font-size: 13px;
+  font-size: var(--text-base);
 }
 
 .trend-meta small {
   color: #64748b;
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 500;
 }
 
@@ -353,7 +353,7 @@
   min-height: 145px;
   place-items: center;
   color: #8793a5;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .queue-list {
@@ -366,12 +366,12 @@
 .queue-item-label {
   margin-bottom: 4px;
   color: #526074;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .queue-item-label b {
   color: #344256;
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .queue-item.priority-1 .queue-item-label span {
@@ -433,7 +433,7 @@
   display: block;
   margin-top: 3px;
   color: #8894a5;
-  font-size: 9px;
+  font-size: var(--text-xs);
 }
 
 .queue-footer {
@@ -444,7 +444,7 @@
   padding-top: 8px;
   border-top: 1px solid #edf1f5;
   color: #718096;
-  font-size: 9px;
+  font-size: var(--text-xs);
 }
 
 .queue-footer span {
@@ -476,14 +476,14 @@
 .watchlist-table td {
   padding: 8px 7px;
   border-bottom: 1px solid #e9edf3;
-  font-size: 9px;
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 
 .watchlist-table th {
   background: #f5f7fa;
   color: #68768b;
-  font-size: 9px;
+  font-size: var(--text-xs);
 }
 
 .watchlist-table tr:last-child td {
@@ -502,14 +502,14 @@
 
 .watchlist-table td:nth-child(2) strong {
   color: #263449;
-  font-size: 9px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
 .watchlist-table td:nth-child(2) small {
   margin-top: 3px;
   color: #8190a4;
-  font-size: 8px;
+  font-size: var(--text-xs);
 }
 
 .priority-pill,
@@ -517,7 +517,7 @@
   display: inline-block;
   padding: 4px 6px;
   border-radius: 5px;
-  font-size: 8px;
+  font-size: var(--text-xs);
   font-weight: 650;
 }
 
@@ -578,7 +578,7 @@
 .team-performance-row strong {
   overflow: hidden;
   color: #263449;
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -587,7 +587,7 @@
 .team-performance-row small {
   margin-top: 3px;
   color: #8190a4;
-  font-size: 9px;
+  font-size: var(--text-xs);
 }
 
 .compliance-pill {
@@ -626,65 +626,9 @@
   }
 }
 
-@media (min-width: 761px) and (max-width: 900px) {
-  .shell.shell {
-    grid-template-columns: 164px minmax(0, 1fr);
-  }
-
-  .shell.shell aside {
-    padding: 14px 8px;
-  }
-
-  .shell.shell nav a {
-    justify-content: flex-start;
-    font-size: 12px;
-  }
-
-  .shell.shell .brand strong {
-    font-size: 14px;
-  }
-
-  .shell.shell .content {
-    padding: 16px;
-  }
-
-  .dashboard-toolbar {
-    flex-wrap: nowrap;
-    gap: 5px;
-  }
-
-  .period-tabs button {
-    padding-right: 5px;
-    padding-left: 5px;
-    font-size: 9px;
-  }
-
-  .dashboard-filters {
-    flex-wrap: nowrap;
-    gap: 4px;
-  }
-
-  .dashboard-filters select {
-    max-width: 104px;
-    padding-right: 4px;
-    padding-left: 4px;
-    font-size: 9px;
-  }
-
-  .export-button {
-    padding-right: 5px;
-    padding-left: 5px;
-    font-size: 9px;
-  }
-}
-
 @media (max-width: 760px) {
-  .shell .nav-section {
-    display: none;
-  }
-
   .executive-heading h1 {
-    font-size: 20px;
+    font-size: var(--text-xl);
   }
 
   .executive-heading p {
@@ -711,7 +655,7 @@
   }
 
   .dashboard-main-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0,1fr);
   }
 
   .metric-value-row {
@@ -735,7 +679,7 @@
 
   .period-tabs button {
     padding: 5px 7px;
-    font-size: 10px;
+    font-size: var(--text-xs);
   }
 
   .dashboard-filters select {
@@ -752,11 +696,11 @@
   }
 
   .metric-topline {
-    font-size: 10px;
+    font-size: var(--text-xs);
   }
 
   .metric-value-row strong {
-    font-size: 20px;
+    font-size: var(--text-xl);
   }
 
   .executive-chart {

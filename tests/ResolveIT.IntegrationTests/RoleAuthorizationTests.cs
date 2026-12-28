@@ -329,12 +329,38 @@ public sealed class RoleAuthorizationTests(TestApplicationFactory factory) : ICl
         var persistedIncident = await db.Incidents.SingleAsync(item => item.Id == incidentId);
         Assert.Equal(resolutionSummary, persistedIncident.ResolutionSummary);
         Assert.NotNull(persistedIncident.ResolvedAtUtc);
-        Assert.Contains(await db.IncidentHistory.Where(item => item.IncidentId == incidentId).ToListAsync(),
-            item => item.NewValue == IncidentStatus.InProgress.ToString());
-        Assert.Contains(await db.IncidentHistory.Where(item => item.IncidentId == incidentId).ToListAsync(),
-            item => item.NewValue == IncidentStatus.Resolved.ToString());
-        Assert.Contains(await db.IncidentHistory.Where(item => item.IncidentId == incidentId).ToListAsync(),
+        // One row per incident, with the same status as the incident.
+        var history = Assert.Single(await db.IncidentHistory.Where(item => item.IncidentId == incidentId).ToListAsync());
+        Assert.Equal(persistedIncident.Status, history.Status);
+        Assert.Equal("Created", history.Steps[0].Action);
+        Assert.Contains(history.Steps, item => item.NewValue == IncidentStatus.InProgress.ToString());
+        Assert.Contains(history.Steps, item => item.NewValue == IncidentStatus.Resolved.ToString());
+        Assert.Contains(history.Steps,
             item => item.Action == "Public comment added" && item.Details == "A public comment was added.");
+    }
+
+    [Fact]
+    public async Task Breach_list_has_only_readable_incidents_without_internal_fields()
+    {
+        var (requester, client) = await CreateRoleClientAsync(ApplicationRoles.Requester);
+        var own = await SaveIncidentAsync(requester.Id, "Overdue ticket");
+        var other = await SaveIncidentAsync("someone-else", "Overdue ticket of another person");
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ResolveItDbContext>();
+            (await db.Incidents.SingleAsync(item => item.Id == own.Id)).RootCause = "Internal root cause";
+            var policy = await db.SlaPolicies.FirstAsync();
+            foreach (var id in new[] { own.Id, other.Id })
+                db.IncidentSlas.Add(new IncidentSla { IncidentId = id, SlaPolicyId = policy.Id, ResponseBreached = true });
+            await db.SaveChangesAsync();
+        }
+
+        var response = await client.GetAsync("/api/sla/breaches");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var text = await response.Content.ReadAsStringAsync();
+        Assert.Contains(own.TicketNumber, text);
+        Assert.DoesNotContain(other.TicketNumber, text);
+        Assert.DoesNotContain("Internal root cause", text);
     }
 
     [Fact]
@@ -439,12 +465,16 @@ public sealed class RoleAuthorizationTests(TestApplicationFactory factory) : ICl
         Assert.Equal(2, assignments.Count);
         Assert.False(assignments[0].IsCurrent);
         Assert.True(assignments[1].IsCurrent);
-        var history = await db.IncidentHistory.Where(item => item.IncidentId == reopenedIncidentId).ToListAsync();
+        var historyRow = Assert.Single(await db.IncidentHistory.Where(item => item.IncidentId == reopenedIncidentId).ToListAsync());
+        Assert.Equal(IncidentStatus.Assigned, historyRow.Status);
+        var history = historyRow.Steps;
         Assert.Contains(history, item => item.Action == "Reopened" &&
                                          item.OldValue == IncidentStatus.Resolved.ToString() &&
                                          item.NewValue == IncidentStatus.Reopened.ToString());
         Assert.Contains(history, item => item.Action == "Assigned");
-        Assert.Contains(await db.IncidentHistory.Where(item => item.IncidentId == confirmedIncidentId).ToListAsync(),
+        var confirmedHistory = Assert.Single(await db.IncidentHistory.Where(item => item.IncidentId == confirmedIncidentId).ToListAsync());
+        Assert.Equal(IncidentStatus.Closed, confirmedHistory.Status);
+        Assert.Contains(confirmedHistory.Steps,
             item => item.Action == "Resolution confirmed" &&
                     item.OldValue == IncidentStatus.Resolved.ToString() &&
                     item.NewValue == IncidentStatus.Closed.ToString());

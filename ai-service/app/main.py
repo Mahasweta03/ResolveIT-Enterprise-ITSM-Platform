@@ -8,9 +8,15 @@ from contextlib import asynccontextmanager
 import structlog
 from fastapi import FastAPI
 
-from app.api.v1 import health_router, system_router
+from app.api.v1 import documents_router, health_router, index_router, rag_router, system_router
 from app.config import Settings, get_settings
 from app.middleware import APIKeyMiddleware, RequestIDMiddleware, install_exception_handlers
+from app.services.embeddings import create_embedder
+from app.services.insight import Summarizer
+from app.services.investigation import Investigator
+from app.services.language_model import LanguageModel
+from app.services.rag import RagEngine
+from app.services.vector_index import VectorIndex
 from app.utils.logging import configure_logging
 
 logger = structlog.stdlib.get_logger("app")
@@ -24,6 +30,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(_app: FastAPI):
         logger.info("service_started", version=settings.project_version, environment=settings.environment)
         yield
+        await _app.state.index.close()
+        await model.close()
         logger.info("service_stopped")
 
     # Interactive docs are for local development only.
@@ -39,6 +47,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = settings
+    app.state.index = VectorIndex(settings, create_embedder(settings))
+    model = LanguageModel(settings)
+    app.state.model = model
+    app.state.rag = RagEngine(model)
+    app.state.investigator = Investigator(model)
+    app.state.summarizer = Summarizer(model)
 
     # No CORS: browsers must go through the ASP.NET Core API, never call this service.
     # The last middleware added is the outermost, so rejected requests also get a request ID.
@@ -51,4 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(health_router, prefix=prefix)
     app.include_router(system_router, prefix=prefix)
+    app.include_router(documents_router, prefix=prefix)
+    app.include_router(index_router, prefix=prefix)
+    app.include_router(rag_router, prefix=prefix)
     return app

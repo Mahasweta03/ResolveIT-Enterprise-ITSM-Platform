@@ -14,6 +14,7 @@ namespace ResolveIT.Api.Controllers;
 [ApiController]
 [Route("api/incidents")]
 [Authorize]
+[ConcurrentChangeFilter]
 public class IncidentsController : ControllerBase
 {
     private readonly ResolveItDbContext _db;
@@ -127,13 +128,16 @@ public class IncidentsController : ControllerBase
             incident.Sla is null ? null : new IncidentSlaSummary(incident.Sla.ResponseDeadlineUtc, incident.Sla.ResolutionDeadlineUtc,
                 incident.Sla.ResponseBreached, incident.Sla.ResolutionBreached),
             incident.Comments.Where(x => includeInternal || !x.IsInternal).Select(x => new IncidentCommentItem(x.Id, x.AuthorUserId, x.Body, x.IsInternal, x.CreatedAtUtc)).ToList(),
-            incident.History.Select(x => new IncidentHistoryItem(x.Id, x.ActorUserId, x.Action, x.Details, x.CreatedAtUtc, x.OldValue, x.NewValue)).ToList(),
+            ToHistoryItems(incident.History),
             assignedToDisplayName, incident.Team?.Name,
             incident.Sla is null ? null : Math.Round((incident.Sla.ResolutionDeadlineUtc - nowUtc).TotalMinutes),
             incident.Sla is not null && (incident.Sla.ResponseBreached || incident.Sla.ResolutionBreached ||
                 (incident.Sla.RespondedAtUtc is null && incident.Sla.ResponseDeadlineUtc < nowUtc) ||
                 (incident.Sla.ResolvedAtUtc is null && incident.Sla.ResolutionDeadlineUtc < nowUtc)),
-            incident.ResolutionSummary));
+            incident.ResolutionSummary,
+            // Technical details are for staff, like the internal work notes.
+            includeInternal ? incident.Application : null, includeInternal ? incident.ErrorMessage : null,
+            includeInternal ? incident.RootCause : null, includeInternal ? incident.TroubleshootingSteps : null, incident.IsDemoData));
     }
 
     [HttpPost]
@@ -159,8 +163,7 @@ public class IncidentsController : ControllerBase
                 new IncidentSlaSummary(sla.ResponseDeadlineUtc, sla.ResolutionDeadlineUtc,
                     sla.ResponseBreached, sla.ResolutionBreached),
                 Array.Empty<IncidentCommentItem>(),
-                new[] { new IncidentHistoryItem(incident.History.First().Id, incident.History.First().ActorUserId,
-                    incident.History.First().Action, incident.History.First().Details, incident.History.First().CreatedAtUtc) }));
+                ToHistoryItems(incident.History)));
         }
         catch (InvalidOperationException error)
         {
@@ -259,7 +262,8 @@ public class IncidentsController : ControllerBase
                 var oldPriority = incident.Priority;
                 var priorityError = await SetPriorityAsync(incident, request.Priority);
                 if (priorityError is not null) return priorityError;
-                _db.IncidentHistory.Add(new IncidentHistory { IncidentId = id, ActorUserId = User.FindFirstValue(ClaimTypes.NameIdentifier)!, Action = "Priority changed", OldValue = oldPriority.ToString(), NewValue = request.Priority.ToString(), Details = request.Priority.ToString() });
+                await _db.RecordHistoryAsync(incident, User.FindFirstValue(ClaimTypes.NameIdentifier)!, "Priority changed", request.Priority.ToString(),
+                    DateTime.UtcNow, oldPriority.ToString(), request.Priority.ToString());
             }
         }
         var category = await _db.IncidentCategories.FirstOrDefaultAsync(item => item.IsActive && item.CategoryName == request.Category.Trim());
@@ -269,15 +273,8 @@ public class IncidentsController : ControllerBase
             var oldCategory = incident.Category;
             incident.CategoryId = category.CategoryId;
             incident.Category = category.CategoryName;
-            _db.IncidentHistory.Add(new IncidentHistory
-            {
-                IncidentId = id,
-                ActorUserId = User.FindFirstValue(ClaimTypes.NameIdentifier)!,
-                Action = "Category changed",
-                OldValue = oldCategory,
-                NewValue = category.CategoryName,
-                Details = $"Category changed from {oldCategory} to {category.CategoryName}"
-            });
+            await _db.RecordHistoryAsync(incident, User.FindFirstValue(ClaimTypes.NameIdentifier)!, "Category changed",
+                $"Category changed from {oldCategory} to {category.CategoryName}", DateTime.UtcNow, oldCategory, category.CategoryName);
         }
         incident.UpdatedAtUtc = DateTime.UtcNow;
         await _db.SaveChangesAsync(); return Ok(ToListItem(incident));
@@ -392,23 +389,14 @@ public class IncidentsController : ControllerBase
             if (incident.Status == IncidentStatus.New)
                 incident.Status = IncidentStatus.Assigned;
             incident.UpdatedAtUtc = now;
-            var teamHistory = new IncidentHistory
-            {
-                IncidentId = incident.Id,
-                ActorUserId = actorUserId,
-                Action = "Team assigned",
-                Details = team.Name,
-                OldValue = oldTeamId?.ToString(),
-                NewValue = team.Id.ToString(),
-                CreatedAtUtc = now
-            };
-            _db.IncidentHistory.Add(teamHistory);
+            var teamStep = await _db.RecordHistoryAsync(incident, actorUserId, "Team assigned", team.Name, now,
+                oldTeamId?.ToString(), team.Id.ToString(), cancellationToken);
             _audit.Record(actorUserId, "Incident team changed", "Incident", incident.Id.ToString(),
                 $"From: {oldTeamId?.ToString() ?? "none"}; to: {team.Id}", now);
             if (oldTeamId != team.Id)
                 await _notifications.AddAsync(
                     await _notifications.GetTeamUserIdsAsync(team.Id, cancellationToken),
-                    $"incident:{incident.Id}:team-assignment:{teamHistory.Id}",
+                    $"incident:{incident.Id}:team-assignment:{teamStep.StepId}",
                     "Incident assigned to your team",
                     $"{incident.TicketNumber}: {incident.Title}",
                     $"/incidents/{incident.Id}", now, cancellationToken);
@@ -429,7 +417,8 @@ public class IncidentsController : ControllerBase
         var oldPriority = incident.Priority;
         var priorityError = await SetPriorityAsync(incident, priority);
         if (priorityError is not null) return priorityError;
-        _db.IncidentHistory.Add(new IncidentHistory { IncidentId = id, ActorUserId = User.FindFirstValue(ClaimTypes.NameIdentifier)!, Action = "Priority changed", OldValue = oldPriority.ToString(), NewValue = priority.ToString(), Details = priority.ToString() });
+        await _db.RecordHistoryAsync(incident, User.FindFirstValue(ClaimTypes.NameIdentifier)!, "Priority changed", priority.ToString(),
+            DateTime.UtcNow, oldPriority.ToString(), priority.ToString());
         _audit.Record(User.FindFirstValue(ClaimTypes.NameIdentifier), "Incident priority changed", "Incident",
             incident.Id.ToString(), $"From: {oldPriority}; to: {priority}", DateTime.UtcNow);
         await _db.SaveChangesAsync(); return Ok(ToListItem(incident));
@@ -488,38 +477,25 @@ public class IncidentsController : ControllerBase
             incident.Sla.RespondedAtUtc = now;
             incident.Sla.ResponseBreached = now > incident.Sla.ResponseDeadlineUtc;
         }
-        var statusHistory = new IncidentHistory
-        {
-            IncidentId = incident.Id,
-            ActorUserId = User.FindFirstValue(ClaimTypes.NameIdentifier)!,
-            Action = "Status changed",
-            Details = request.Status.ToString(),
-            OldValue = previousStatus.ToString(),
-            NewValue = request.Status.ToString(),
-            CreatedAtUtc = now
-        };
-        _db.IncidentHistory.Add(statusHistory);
+        // The summary comes first, so that the row shows the change of status as the latest change.
+        if (request.Status == IncidentStatus.Resolved)
+            await _db.RecordHistoryAsync(incident, User.FindFirstValue(ClaimTypes.NameIdentifier)!, "Resolution summary", resolutionSummary, now,
+                cancellationToken: cancellationToken);
+        var statusStep = await _db.RecordHistoryAsync(incident, User.FindFirstValue(ClaimTypes.NameIdentifier)!, "Status changed",
+            request.Status.ToString(), now, previousStatus.ToString(), request.Status.ToString(), cancellationToken);
         _audit.Record(User.FindFirstValue(ClaimTypes.NameIdentifier), "Incident status changed", "Incident",
             incident.Id.ToString(), $"From: {previousStatus}; to: {request.Status}", now);
         if (request.Status == IncidentStatus.Resolved)
         {
-            _db.IncidentHistory.Add(new IncidentHistory
-            {
-                IncidentId = incident.Id,
-                ActorUserId = User.FindFirstValue(ClaimTypes.NameIdentifier)!,
-                Action = "Resolution summary",
-                Details = resolutionSummary,
-                CreatedAtUtc = now
-            });
             var recipients = (await _notifications.GetManagerUserIdsAsync(cancellationToken))
                 .Append(incident.CreatedByUserId);
-            await _notifications.AddAsync(recipients, $"incident:{incident.Id}:resolved:{statusHistory.Id}",
+            await _notifications.AddAsync(recipients, $"incident:{incident.Id}:resolved:{statusStep.StepId}",
                 "Incident resolved", $"{incident.TicketNumber} has been resolved.", $"/incidents/{incident.Id}",
                 now, cancellationToken);
         }
         else if (request.Status == IncidentStatus.InProgress)
             await _notifications.AddAsync([incident.CreatedByUserId],
-                $"incident:{incident.Id}:started:{statusHistory.Id}", "Engineer started work",
+                $"incident:{incident.Id}:started:{statusStep.StepId}", "Engineer started work",
                 $"{incident.TicketNumber} is now in progress.", $"/incidents/{incident.Id}", now, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken); return Ok(ToListItem(incident));
     }
@@ -541,18 +517,10 @@ public class IncidentsController : ControllerBase
             CreatedAtUtc = now
         };
         _db.IncidentComments.Add(comment);
-        IncidentHistory? commentHistory = null;
         if (!comment.IsInternal)
         {
-            commentHistory = new IncidentHistory
-            {
-                IncidentId = id,
-                ActorUserId = comment.AuthorUserId,
-                Action = "Public comment added",
-                Details = "A public comment was added.",
-                CreatedAtUtc = now
-            };
-            _db.IncidentHistory.Add(commentHistory);
+            var commentStep = await _db.RecordHistoryAsync(incident, comment.AuthorUserId, "Public comment added",
+                "A public comment was added.", now, cancellationToken: cancellationToken);
             _audit.Record(comment.AuthorUserId, "Public comment added", "Incident", incident.Id.ToString(),
                 "A public comment was added.", now);
             var recipients = new List<string> { incident.CreatedByUserId };
@@ -562,7 +530,7 @@ public class IncidentsController : ControllerBase
                 recipients.AddRange(await _notifications.GetTeamUserIdsAsync(incident.TeamId, cancellationToken));
             recipients.RemoveAll(userId => userId == comment.AuthorUserId);
             await _notifications.AddAsync(recipients,
-                $"incident:{incident.Id}:public-comment:{commentHistory.Id}", "New public comment",
+                $"incident:{incident.Id}:public-comment:{commentStep.StepId}", "New public comment",
                 $"{incident.TicketNumber} has a new comment.", $"/incidents/{incident.Id}", now, cancellationToken);
         }
         await _db.SaveChangesAsync(cancellationToken);
@@ -575,7 +543,8 @@ public class IncidentsController : ControllerBase
         var incident = await _db.Incidents.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         if (incident is null) return NotFound();
         if (!await _access.CanReadAsync(User, incident)) return Forbid();
-        return Ok(await _db.IncidentHistory.AsNoTracking().Where(x => x.IncidentId == id).OrderByDescending(x => x.CreatedAtUtc).ToListAsync());
+        var history = await _db.IncidentHistory.AsNoTracking().FirstOrDefaultAsync(x => x.IncidentId == id);
+        return Ok(ToHistoryItems(history).Reverse()); // Newest first
     }
 
     [HttpPost("{id:guid}/resolve")]
@@ -598,6 +567,11 @@ public class IncidentsController : ControllerBase
         incident.ResolvedAtUtc = resolvedAt;
         incident.UpdatedAtUtc = resolvedAt;
         incident.ResolutionSummary = resolutionSummary;
+        // An empty field keeps what was recorded earlier.
+        if (!string.IsNullOrWhiteSpace(request.Application)) incident.Application = request.Application.Trim();
+        if (!string.IsNullOrWhiteSpace(request.ErrorMessage)) incident.ErrorMessage = request.ErrorMessage.Trim();
+        if (!string.IsNullOrWhiteSpace(request.RootCause)) incident.RootCause = request.RootCause.Trim();
+        if (!string.IsNullOrWhiteSpace(request.TroubleshootingSteps)) incident.TroubleshootingSteps = request.TroubleshootingSteps.Trim();
         if (incident.Sla is not null)
         {
             if (incident.Sla.RespondedAtUtc is null)
@@ -608,30 +582,16 @@ public class IncidentsController : ControllerBase
             incident.Sla.ResolvedAtUtc = resolvedAt;
             incident.Sla.ResolutionBreached = resolvedAt > incident.Sla.ResolutionDeadlineUtc;
         }
-        var resolvedHistory = new IncidentHistory
-        {
-            IncidentId = incident.Id,
-            ActorUserId = User.FindFirstValue(ClaimTypes.NameIdentifier)!,
-            Action = "Status changed",
-            Details = IncidentStatus.Resolved.ToString(),
-            OldValue = previousStatus.ToString(),
-            NewValue = IncidentStatus.Resolved.ToString(),
-            CreatedAtUtc = resolvedAt
-        };
-        _db.IncidentHistory.Add(resolvedHistory);
+        // The summary comes first, so that the row shows the change of status as the latest change.
+        await _db.RecordHistoryAsync(incident, User.FindFirstValue(ClaimTypes.NameIdentifier)!, "Resolution summary", resolutionSummary, resolvedAt,
+            cancellationToken: cancellationToken);
+        var resolvedStep = await _db.RecordHistoryAsync(incident, User.FindFirstValue(ClaimTypes.NameIdentifier)!, "Status changed",
+            IncidentStatus.Resolved.ToString(), resolvedAt, previousStatus.ToString(), IncidentStatus.Resolved.ToString(), cancellationToken);
         _audit.Record(User.FindFirstValue(ClaimTypes.NameIdentifier), "Incident resolved", "Incident",
             incident.Id.ToString(), $"From: {previousStatus}; to: {IncidentStatus.Resolved}", resolvedAt);
-        _db.IncidentHistory.Add(new IncidentHistory
-        {
-            IncidentId = incident.Id,
-            ActorUserId = User.FindFirstValue(ClaimTypes.NameIdentifier)!,
-            Action = "Resolution summary",
-            Details = resolutionSummary,
-            CreatedAtUtc = resolvedAt
-        });
         var recipients = (await _notifications.GetManagerUserIdsAsync(cancellationToken))
             .Append(incident.CreatedByUserId);
-        await _notifications.AddAsync(recipients, $"incident:{incident.Id}:resolved:{resolvedHistory.Id}",
+        await _notifications.AddAsync(recipients, $"incident:{incident.Id}:resolved:{resolvedStep.StepId}",
             "Incident resolved", $"{incident.TicketNumber} has been resolved.", $"/incidents/{incident.Id}",
             resolvedAt, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken); return Ok(ToListItem(incident));
@@ -672,24 +632,16 @@ public class IncidentsController : ControllerBase
         }
         var sla = await _db.IncidentSlas.FirstOrDefaultAsync(item => item.IncidentId == incident.Id, cancellationToken);
         if (sla is not null) { sla.ResolvedAtUtc = null; sla.ResolutionBreached = false; }
-        var reopenedHistory = new IncidentHistory
-        {
-            IncidentId = incident.Id,
-            ActorUserId = userId!,
-            Action = "Reopened",
-            Details = isRequester ? "Employee reopened the incident for further support." : "Incident reopened.",
-            OldValue = previousStatus.ToString(),
-            NewValue = reopenedStatus.ToString(),
-            CreatedAtUtc = now
-        };
-        _db.IncidentHistory.Add(reopenedHistory);
+        var reopenedStep = await _db.RecordHistoryAsync(incident, userId!, "Reopened",
+            isRequester ? "Employee reopened the incident for further support." : "Incident reopened.",
+            now, previousStatus.ToString(), reopenedStatus.ToString(), cancellationToken);
         _audit.Record(userId, "Incident reopened", "Incident", incident.Id.ToString(),
             $"From: {previousStatus}; to: {reopenedStatus}", now);
         var reopenRecipients = (await _notifications.GetManagerUserIdsAsync(cancellationToken))
             .Concat(await _notifications.GetTeamUserIdsAsync(incident.TeamId, cancellationToken))
             .Append(incident.CreatedByUserId)
             .Where(recipientId => recipientId != userId);
-        await _notifications.AddAsync(reopenRecipients, $"incident:{incident.Id}:reopened:{reopenedHistory.Id}",
+        await _notifications.AddAsync(reopenRecipients, $"incident:{incident.Id}:reopened:{reopenedStep.StepId}",
             "Incident reopened", $"{incident.TicketNumber} was reopened and needs review.",
             $"/incidents/{incident.Id}", now, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
@@ -711,28 +663,23 @@ public class IncidentsController : ControllerBase
         incident.Status = IncidentStatus.Closed;
         incident.ClosedAtUtc = now;
         incident.UpdatedAtUtc = now;
-        var confirmationHistory = new IncidentHistory
-        {
-            IncidentId = incident.Id,
-            ActorUserId = userId!,
-            Action = "Resolution confirmed",
-            Details = "Requester confirmed the issue is resolved.",
-            OldValue = IncidentStatus.Resolved.ToString(),
-            NewValue = IncidentStatus.Closed.ToString(),
-            CreatedAtUtc = now
-        };
-        _db.IncidentHistory.Add(confirmationHistory);
+        var confirmationStep = await _db.RecordHistoryAsync(incident, userId!, "Resolution confirmed",
+            "Requester confirmed the issue is resolved.", now, IncidentStatus.Resolved.ToString(), IncidentStatus.Closed.ToString(), cancellationToken);
         _audit.Record(userId, "Incident resolution confirmed", "Incident", incident.Id.ToString(),
             "Requester confirmed the incident resolution.", now);
         var recipients = !string.IsNullOrWhiteSpace(incident.AssignedToUserId)
             ? [incident.AssignedToUserId]
             : await _notifications.GetManagerUserIdsAsync(cancellationToken);
-        await _notifications.AddAsync(recipients, $"incident:{incident.Id}:confirmed:{confirmationHistory.Id}",
+        await _notifications.AddAsync(recipients, $"incident:{incident.Id}:confirmed:{confirmationStep.StepId}",
             "Resolution confirmed", $"{incident.TicketNumber} was confirmed by the requester.",
             $"/incidents/{incident.Id}", now, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
         return Ok(ToListItem(incident));
     }
+
+    private static IReadOnlyList<IncidentHistoryItem> ToHistoryItems(IncidentHistory? history) =>
+        (history?.Steps ?? []).Select(step => new IncidentHistoryItem(step.StepId, step.ActorUserId, step.Action, step.Details,
+            step.CreatedAtUtc, step.OldValue, step.NewValue)).ToList();
 
     private static IncidentListItem ToListItem(Incident incident) =>
         new(incident.Id, incident.TicketNumber, incident.Title, incident.Category, incident.Priority, incident.Status,

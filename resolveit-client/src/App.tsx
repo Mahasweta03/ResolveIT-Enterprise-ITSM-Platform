@@ -2,22 +2,31 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Activity, ArrowLeft, Bell, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, Clock3, Download, FileBarChart, LayoutDashboard, ListFilter, LogOut, Plus, Search, Settings, ShieldCheck, Ticket, TrendingUp, Users, Wrench, FolderKanban, RefreshCw } from 'lucide-react'
+import { Activity, ArrowLeft, Bell, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, Clock3, Download, FileBarChart, LayoutDashboard, Lightbulb, ListFilter, LogOut, Menu, Plus, Search, Settings, ShieldCheck, Sparkles, Ticket, TrendingUp, Users, Wrench, X, FolderKanban, RefreshCw } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api, getUserTimezone } from './api'
 import { ChangeManagement, SystemSettings, UserProfile } from './AdditionalPages'
 import { ProblemManagement, TeamManagement, UserManagement } from './ManagementPages'
 import { Reports } from './Reports'
+import { KnowledgeBase } from './KnowledgeBase'
+import { Assistant } from './Assistant'
+import { Intelligence } from './Intelligence'
+import { AiMonitoring } from './AiMonitoring'
+import { Investigation } from './Investigation'
+import { DemoBadge, SimilarIncidents } from './SimilarIncidents'
 import { RequesterDashboard, RequesterIncidents, RequesterIncidentDetail, RequesterProfile, RequesterCreateIncident } from './RequesterPortal'
 import { EngineerDashboard, EngineerAssignedIncidents, EngineerTeamIncidents, EngineerPendingTasks, EngineerWorkNotes, EngineerPerformance, EngineerProfile } from './SupportEngineerPortal'
 import { ManagerDashboard, ManagerUnassignedIncidents, ManagerAssignmentConsole, ManagerTeamMonitoring, ManagerEscalations, ManagerProfile } from './ManagerPages'
 import { AdminAuditHistory, AdminDashboard, AdminJobCategories, AdminRoleManagement } from './AdminPages'
 import { AdminCreateUserPage } from './AdminCreateUserPage'
+import { ForgotPassword, Login, PasswordSetup, RequiredPasswordChange, ServerSetup } from './AuthPages'
+import { clearToken, getServer, isApp, saveFile } from './platform'
 import './manager.css'
 import './index.css'
 import './dashboard.css'
 import './incidents.css'
 import './shell.css'
+import './responsive.css'
 
 type User = { id: string; displayName: string; email: string; employeeId?: string | null; department?: string | null; mustChangePassword?: boolean; roles?: string[] }
 type Incident = {
@@ -50,6 +59,11 @@ type IncidentDetailsRecord = {
   createdAtUtc: string
   resolvedAtUtc: string | null
   resolutionSummary: string | null
+  application: string | null
+  errorMessage: string | null
+  rootCause: string | null
+  troubleshootingSteps: string | null
+  isDemoData: boolean
   sla: {
     responseDeadlineUtc: string
     resolutionDeadlineUtc: string
@@ -139,6 +153,9 @@ const nav = [
   { to: '/users', label: 'Users', icon: Wrench, roles: operationalRoles },
   { to: '/sla/policies', label: 'SLA Policies', icon: ShieldCheck, roles: internalRoles },
   { to: '/reports', label: 'Reports', icon: FileBarChart, roles: operationalRoles },
+  { to: '/intelligence', label: 'AI Intelligence', icon: Lightbulb, roles: internalRoles },
+  { to: '/assistant', label: 'AI Assistant', icon: Sparkles, roles: allRoles },
+  { to: '/knowledge', label: 'Knowledge Base', icon: BookOpen, roles: allRoles },
 ]
 
 function AccessDenied() {
@@ -147,114 +164,6 @@ function AccessDenied() {
 
 function RoleRoute({ user, roles, children }: { user: User; roles: string[]; children: React.ReactNode }) {
   return hasAnyRole(user, roles) ? <>{children}</> : <AccessDenied />
-}
-
-function Login({ onLogin }: { onLogin: (user: User, expiresAtUtc: string) => void }) {
-  const navigate = useNavigate()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
-    setError('')
-    try {
-      const { data } = await api.post('/api/auth/login', { email, password })
-      onLogin(data.user, data.expiresAtUtc)
-      navigate('/')
-    } catch { setError('Invalid email or password') }
-  }
-  return <div className="login-page"><form className="login-card" onSubmit={submit}>
-    <div className="brand-mark">R</div><h1>ResolveIT</h1><p>IT Service Management</p>
-    <label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
-    <label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} required /></label>
-    {error && <div className="error">{error}</div>}
-    <a className="login-recovery-link" href="/forgot-password">Forgot password?</a>
-    <button className="primary" type="submit">Sign in</button>
-  </form></div>
-}
-
-function ForgotPassword() {
-  const [email, setEmail] = useState('')
-  const [message, setMessage] = useState('')
-  const [resetUrl, setResetUrl] = useState('')
-  const [error, setError] = useState('')
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
-    setError('')
-    setResetUrl('')
-    try {
-      const { data } = await api.post('/api/auth/forgot-password', { email })
-      setMessage(data.message)
-      if (data.developmentResetUrl) setResetUrl(data.developmentResetUrl)
-    } catch { setError('Password recovery could not be started. Try again later.') }
-  }
-  return <div className="login-page"><form className="login-card" onSubmit={submit}>
-    <div className="brand-mark">R</div><h1>Reset password</h1><p>Enter your account email. If it matches an active account, we will send recovery instructions.</p>
-    <label>Email<input type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} required /></label>
-    {error && <div className="error" role="alert">{error}</div>}
-    {message && <div className="success" role="status">{message}</div>}
-    {resetUrl && <a href={resetUrl}>Continue to password reset</a>}
-    <button className="primary" type="submit">Send instructions</button>
-    <a className="login-recovery-link" href="/">Back to sign in</a>
-  </form></div>
-}
-
-function PasswordSetup({ mode }: { mode: 'setup' | 'reset' }) {
-  const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [error, setError] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [success, setSuccess] = useState('')
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
-    setError('')
-    if (password !== confirmPassword) { setError('The passwords do not match.'); return }
-    const userId = searchParams.get('userId')
-    const token = searchParams.get('token')
-    if (!userId || !token) { setError('This link is incomplete or invalid. Request a new one.'); return }
-    setSaving(true)
-    try {
-      const endpoint = mode === 'setup' ? '/api/auth/setup-password' : '/api/auth/reset-password'
-      const { data } = await api.post(endpoint, { userId, token, password })
-      setSuccess(data.message)
-    } catch (requestError) {
-      const responseMessage = axios.isAxiosError(requestError) && requestError.response?.data?.message
-      setError(typeof responseMessage === 'string' ? responseMessage : 'Password could not be set. Request a new link.')
-    } finally { setSaving(false) }
-  }
-  return <div className="login-page"><form className="login-card" onSubmit={submit}>
-    <div className="brand-mark">R</div><h1>{mode === 'setup' ? 'Set up your account' : 'Choose a new password'}</h1>
-    <p>Use at least 12 characters with upper and lower case letters, a number, and a symbol.</p>
-    <label>New password<input type="password" autoComplete="new-password" minLength={12} value={password} onChange={event => setPassword(event.target.value)} required /></label>
-    <label>Confirm password<input type="password" autoComplete="new-password" minLength={12} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} required /></label>
-    {error && <div className="error" role="alert">{error}</div>}
-    {success && <div className="success" role="status">{success}<button type="button" onClick={() => navigate('/')}>Go to sign in</button></div>}
-    {!success && <button className="primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save password'}</button>}
-  </form></div>
-}
-
-function RequiredPasswordChange({ onLogout }: { onLogout: () => void }) {
-  const [currentPassword, setCurrentPassword] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [error, setError] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [done, setDone] = useState(false)
-  const submit = async (event: FormEvent) => {
-    event.preventDefault(); setError('')
-    if (newPassword !== confirmPassword) { setError('The new passwords do not match.'); return }
-    setSaving(true)
-    try { await api.post('/api/auth/change-password', { currentPassword, newPassword }); setDone(true) }
-    catch (requestError) {
-      const responseMessage = axios.isAxiosError(requestError) && requestError.response?.data?.message
-      setError(typeof responseMessage === 'string' ? responseMessage : 'Password could not be updated.')
-    } finally { setSaving(false) }
-  }
-  return <div className="login-page"><form className="login-card" onSubmit={submit}><div className="brand-mark">R</div><h1>Change your password</h1><p>Your temporary password must be replaced before you can continue.</p>
-    {!done ? <><label>Temporary password<input type="password" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} required/></label><label>New password<input type="password" autoComplete="new-password" minLength={12} value={newPassword} onChange={event => setNewPassword(event.target.value)} required/></label><label>Confirm new password<input type="password" autoComplete="new-password" minLength={12} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} required/></label>{error && <div className="error" role="alert">{error}</div>}<button className="primary" type="submit" disabled={saving}>{saving ? 'Updating…' : 'Update Password'}</button></> : <div className="success" role="status">Password updated. Sign in with your new password.<button type="button" onClick={onLogout}>Continue to sign in</button></div>}
-  </form></div>
 }
 
 function getPageHeading(pathname: string, user: User) {
@@ -302,10 +211,14 @@ function getPageHeading(pathname: string, user: User) {
       : hasAnyRole(user, ['IncidentManager'])
         ? { title: 'Manager Profile', subtitle: 'Incident Operations · Escalation thresholds and account security' }
         : { title: 'User Profile', subtitle: 'Account details, preferences, and active session management' }
+  if (pathname === '/intelligence') return { title: 'AI Intelligence', subtitle: 'Recurring issues, causes and proven solutions in the incidents you have access to' }
+  if (pathname.startsWith('/assistant')) return { title: 'AI Knowledge Assistant', subtitle: 'Answers with sources from the knowledge you have access to' }
+  if (pathname === '/knowledge') return { title: 'Knowledge Base', subtitle: 'Support documents, guides, and procedures' }
   if (pathname === '/settings') return { title: 'System Settings', subtitle: 'Manage your application and display preferences' }
   if (pathname === '/admin/roles') return { title: 'Role Management', subtitle: 'Review role membership and effective access policies' }
   if (pathname === '/admin/create-user') return { title: 'Create User', subtitle: 'Provision a new employee or IT support account' }
   if (pathname === '/admin/job-categories') return { title: 'Incident Categories', subtitle: 'Configure incident classification and support routing' }
+  if (pathname === '/admin/ai-monitoring') return { title: 'AI Monitoring', subtitle: 'Use, speed, failures and feedback of the AI features' }
   if (pathname === '/admin/audit') return { title: 'Audit History', subtitle: 'Recorded incident activity and ticket changes' }
   return { title: 'ResolveIT', subtitle: 'IT Service Management' }
 }
@@ -329,6 +242,23 @@ function Shell({ user, onLogout, children }: { user: User; onLogout: () => void;
   const managerOnly = hasAnyRole(user, ['IncidentManager']) && !hasAnyRole(user, ['Admin','Administrator'])
   const adminOnly = hasAnyRole(user, ['Admin', 'Administrator'])
   const requesterDetailRoute = requesterOnly && location.pathname.startsWith('/incidents/') && location.pathname !== '/incidents/new'
+
+  // On small screens the sidebar is a menu that opens over the page.
+  const [menuOpen, setMenuOpen] = useState(false)
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false) }
+    const wide = window.matchMedia('(min-width: 1025px)')
+    const closeWhenWide = () => { if (wide.matches) setMenuOpen(false) }
+    window.addEventListener('keydown', close)
+    wide.addEventListener('change', closeWhenWide)
+    document.body.classList.add('menu-is-open')
+    return () => {
+      window.removeEventListener('keydown', close)
+      wide.removeEventListener('change', closeWhenWide)
+      document.body.classList.remove('menu-is-open')
+    }
+  }, [menuOpen])
 
   const refreshNotifications = async () => {
     setNotificationsLoading(true)
@@ -404,7 +334,10 @@ function Shell({ user, onLogout, children }: { user: User; onLogout: () => void;
   const userInitials = user.displayName.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'U'
 
   return <div className={`shell${requesterOnly ? ' requester-shell' : ''}${engineerOnly ? ' engineer-shell' : ''}${managerOnly ? ' manager-shell' : ''}${adminOnly ? ' admin-shell' : ''}${requesterDetailRoute ? ' requester-detail-shell' : ''}`}>
-    <aside>
+    {menuOpen && <div className="menu-backdrop" onClick={() => setMenuOpen(false)}/>}
+    <aside id="main-menu" className={menuOpen ? 'is-open' : 'is-closed'}
+      onClick={event => { if ((event.target as HTMLElement).closest('a, .sidebar-footer button')) setMenuOpen(false) }}>
+      <button className="menu-close" type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)}><X size={20}/></button>
       <div className="brand">
         <span className="brand-mark"><ShieldCheck size={19}/></span>
         <span className="brand-copy"><strong>ResolveIT</strong><small>{requesterOnly ? 'Employee Support' : engineerOnly ? 'Engineer Workbench' : managerOnly ? 'Incident Operations' : adminOnly ? 'Admin Console' : 'ITSM &amp; SLA Platform'}</small></span>
@@ -422,7 +355,11 @@ function Shell({ user, onLogout, children }: { user: User; onLogout: () => void;
           <NavLink to="/teams"><Users size={17}/><span className="nav-label">Team Management</span></NavLink>
           <NavLink to="/admin/job-categories"><FolderKanban size={17}/><span className="nav-label">Incident Categories</span></NavLink>
           <span className="nav-section">Governance</span>
+          <NavLink to="/intelligence"><Lightbulb size={17}/><span className="nav-label">AI Intelligence</span></NavLink>
+          <NavLink to="/assistant"><Sparkles size={17}/><span className="nav-label">AI Assistant</span></NavLink>
+          <NavLink to="/knowledge"><BookOpen size={17}/><span className="nav-label">Knowledge Base</span></NavLink>
           <NavLink to="/settings"><Settings size={17}/><span className="nav-label">System Settings</span></NavLink>
+          <NavLink to="/admin/ai-monitoring"><TrendingUp size={17}/><span className="nav-label">AI Monitoring</span></NavLink>
           <NavLink to="/admin/audit"><Activity size={17}/><span className="nav-label">Audit History</span></NavLink>
           <NavLink to="/profile"><Users size={17}/><span className="nav-label">Profile</span></NavLink>
         </> : managerOnly ? <><span className="nav-section">Queue &amp; Triage</span>
@@ -435,6 +372,9 @@ function Shell({ user, onLogout, children }: { user: User; onLogout: () => void;
           <NavLink to="/sla"><ShieldCheck size={17}/><span className="nav-label">SLA Monitoring</span></NavLink>
           <NavLink to="/manager/escalations"><CircleAlert size={17}/><span className="nav-label">Escalations</span>{managerEscalationCount!==null&&managerEscalationCount>0&&<span className="nav-badge">{managerEscalationCount}</span>}</NavLink>
           <NavLink to="/reports"><FileBarChart size={17}/><span className="nav-label">Reports</span></NavLink>
+          <NavLink to="/intelligence"><Lightbulb size={17}/><span className="nav-label">AI Intelligence</span></NavLink>
+          <NavLink to="/assistant"><Sparkles size={17}/><span className="nav-label">AI Assistant</span></NavLink>
+          <NavLink to="/knowledge"><BookOpen size={17}/><span className="nav-label">Knowledge Base</span></NavLink>
           <NavLink to="/profile"><Users size={17}/><span className="nav-label">Profile</span></NavLink>
         </> : engineerOnly ? <><span className="nav-section">My Queue</span>
           <NavLink to="/" end><LayoutDashboard size={17}/><span className="nav-label">Dashboard</span></NavLink>
@@ -442,6 +382,9 @@ function Shell({ user, onLogout, children }: { user: User; onLogout: () => void;
           <NavLink to="/teams"><Users size={17}/><span className="nav-label">Team Incidents</span></NavLink>
           <NavLink to="/engineer/tasks"><Wrench size={17}/><span className="nav-label">Pending Tasks</span>{engineerPendingCount !== null && engineerPendingCount > 0 && <span className="nav-badge engineer-task-badge">{engineerPendingCount}</span>}</NavLink>
           <NavLink to="/engineer/notes"><FileBarChart size={17}/><span className="nav-label">Work Notes</span></NavLink>
+          <NavLink to="/intelligence"><Lightbulb size={17}/><span className="nav-label">AI Intelligence</span></NavLink>
+          <NavLink to="/assistant"><Sparkles size={17}/><span className="nav-label">AI Assistant</span></NavLink>
+          <NavLink to="/knowledge"><BookOpen size={17}/><span className="nav-label">Knowledge Base</span></NavLink>
           <span className="nav-section">Personal</span>
           <NavLink to="/engineer/performance"><TrendingUp size={17}/><span className="nav-label">My Performance</span></NavLink>
           <NavLink to="/profile"><Users size={17}/><span className="nav-label">Profile</span></NavLink>
@@ -449,6 +392,8 @@ function Shell({ user, onLogout, children }: { user: User; onLogout: () => void;
           <NavLink to="/" end><LayoutDashboard size={17}/><span className="nav-label">Dashboard</span></NavLink>
           <NavLink to="/incidents/new"><Plus size={17}/><span className="nav-label">Create Incident</span></NavLink>
           <NavLink to="/incidents"><Ticket size={17}/><span className="nav-label">My Incidents</span>{activeIncidentCount !== null && activeIncidentCount > 0 && <span className="nav-badge requester-nav-badge">{activeIncidentCount}</span>}</NavLink>
+          <NavLink to="/assistant"><Sparkles size={17}/><span className="nav-label">AI Assistant</span></NavLink>
+          <NavLink to="/knowledge"><BookOpen size={17}/><span className="nav-label">Knowledge Base</span></NavLink>
           <NavLink to="/profile"><Users size={17}/><span className="nav-label">Profile</span></NavLink>
         </> : <><span className="nav-section">Operations</span>
           {nav.slice(0, 5).filter(item => hasAnyRole(user, item.roles)).map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} end={to === '/' || to === '/sla'}>
@@ -473,6 +418,7 @@ function Shell({ user, onLogout, children }: { user: User; onLogout: () => void;
     </aside>
     <main>
       <header className="app-header">
+        <button className="menu-button" type="button" aria-label="Open menu" aria-expanded={menuOpen} aria-controls="main-menu" onClick={() => setMenuOpen(true)}><Menu size={20}/></button>
         <div className="app-page-heading"><h1>{heading.title}</h1><p>{heading.subtitle}</p></div>
         <div className="app-header-actions">
           <form className="search" onSubmit={submitSearch}>
@@ -639,12 +585,7 @@ function Dashboard() {
       ...queue.map(item => [priorityLabels[item.priorityValue], item.count, item.responseMinutes, item.resolutionMinutes]),
     ]
     const csv = rows.map(row => row.map(value => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n')
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = 'resolveit-dashboard.csv'
-    anchor.click()
-    URL.revokeObjectURL(url)
+    void saveFile(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'resolveit-dashboard.csv')
   }
 
   const activeQueueTotal = queue.reduce((total, item) => total + item.count, 0)
@@ -706,8 +647,8 @@ function Dashboard() {
           {trends.some(point => point.created > 0 || point.resolved > 0) ? <ResponsiveContainer width="100%" height="100%">
             <LineChart data={trends} margin={{ top: 10, right: 12, bottom: 0, left: -18 }}>
               <CartesianGrid stroke="#e9eef5" strokeDasharray="3 4" vertical={false}/>
-              <XAxis dataKey="date" tickFormatter={value => new Date(value).toLocaleDateString(undefined, { month: 'short', day: '2-digit', timeZone: getUserTimezone() })} tickLine={false} axisLine={false} tick={{ fill: '#8190a4', fontSize: 11 }} minTickGap={22}/>
-              <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: '#8190a4', fontSize: 11 }}/>
+              <XAxis dataKey="date" tickFormatter={value => new Date(value).toLocaleDateString(undefined, { month: 'short', day: '2-digit', timeZone: getUserTimezone() })} tickLine={false} axisLine={false} tick={{ fill: '#8190a4', fontSize: 12 }} minTickGap={22}/>
+              <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: '#8190a4', fontSize: 12 }}/>
               <Tooltip labelFormatter={value => new Date(String(value)).toLocaleDateString(undefined, { timeZone: getUserTimezone() })} contentStyle={{ borderRadius: 9, border: '1px solid #e8edf4' }}/>
               <Line type="monotone" dataKey="created" name="Created" stroke="#2563eb" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }}/>
               <Line type="monotone" dataKey="resolved" name="Resolved" stroke="#16a16a" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }}/>
@@ -1081,6 +1022,7 @@ function IncidentDetails({ user }: { user: User }) {
   const [teamMembersError, setTeamMembersError] = useState('')
   const [resolutionSummaryDraft, setResolutionSummaryDraft] = useState('')
   const [showResolutionForm, setShowResolutionForm] = useState(false)
+  const [technicalDraft, setTechnicalDraft] = useState({ application: '', errorMessage: '', rootCause: '', troubleshootingSteps: '' })
 
   const roles = user.roles ?? []
   const canManageAssignments = roles.includes('Admin') || roles.includes('Administrator') || roles.includes('IncidentManager')
@@ -1190,8 +1132,9 @@ function IncidentDetails({ user }: { user: User }) {
     setActionError('')
     setActionSuccess('')
     try {
-      await api.post(`/api/incidents/${id}/resolve`, { resolutionSummary: summary })
+      await api.post(`/api/incidents/${id}/resolve`, { resolutionSummary: summary, ...technicalDraft })
       setResolutionSummaryDraft('')
+      setTechnicalDraft({ application: '', errorMessage: '', rootCause: '', troubleshootingSteps: '' })
       setShowResolutionForm(false)
       await refresh()
       setActionSuccess('Incident resolved.')
@@ -1260,7 +1203,7 @@ function IncidentDetails({ user }: { user: User }) {
     <div className="incident-detail-heading">
       <button type="button" className="incident-back-button" onClick={() => navigate('/incidents')}><ArrowLeft size={14}/>Incidents</button>
       <div className="incident-detail-title">
-        <div className="incident-detail-meta"><span>{item.ticketNumber}</span><span className={`priority-pill priority-pill-${item.priority}`}>{priorityLabel(item.priority)}</span><span className={`incident-status-pill status-${item.status}`}>{statusLabel(item.status)}</span></div>
+        <div className="incident-detail-meta"><span>{item.ticketNumber}</span><span className={`priority-pill priority-pill-${item.priority}`}>{priorityLabel(item.priority)}</span><span className={`incident-status-pill status-${item.status}`}>{statusLabel(item.status)}</span>{item.isDemoData && <DemoBadge/>}</div>
         <h1>{item.title}</h1>
       </div>
       <div className="incident-detail-actions">
@@ -1276,6 +1219,11 @@ function IncidentDetails({ user }: { user: User }) {
       <h2>Resolution Summary</h2>
       <p>Describe the fix and verification. This summary will be visible to the requester.</p>
       <textarea aria-label="Resolution summary" value={resolutionSummaryDraft} onChange={event => setResolutionSummaryDraft(event.target.value)} minLength={3} maxLength={8000} required/>
+      <p>Optional details for staff. They help to find this incident when a similar one is reported.</p>
+      <label>Application<input value={technicalDraft.application} maxLength={120} onChange={event => setTechnicalDraft(current => ({ ...current, application: event.target.value }))}/></label>
+      <label>Error message<textarea value={technicalDraft.errorMessage} maxLength={4000} onChange={event => setTechnicalDraft(current => ({ ...current, errorMessage: event.target.value }))}/></label>
+      <label>Root cause<textarea value={technicalDraft.rootCause} maxLength={4000} onChange={event => setTechnicalDraft(current => ({ ...current, rootCause: event.target.value }))}/></label>
+      <label>Troubleshooting steps<textarea value={technicalDraft.troubleshootingSteps} maxLength={8000} onChange={event => setTechnicalDraft(current => ({ ...current, troubleshootingSteps: event.target.value }))}/></label>
       <button type="button" className="incident-save-assignment" disabled={Boolean(savingAction)} onClick={() => { setShowResolutionForm(false); setResolutionSummaryDraft('') }}>Cancel</button>
       <button type="submit" className="primary" disabled={Boolean(savingAction) || resolutionSummaryDraft.trim().length < 3}>{savingAction === 'resolve' ? 'Resolving…' : 'Confirm Resolution'}</button>
     </form>}
@@ -1288,6 +1236,13 @@ function IncidentDetails({ user }: { user: User }) {
         {item.status === 4 && item.resolutionSummary && <section className="incident-detail-card incident-description-card">
           <h2>Resolution Summary</h2><p>{item.resolutionSummary}</p>
         </section>}
+        {(item.application || item.errorMessage || item.rootCause || item.troubleshootingSteps) && <section className="incident-detail-card incident-technical">
+          <h2>Technical Details</h2>
+          <dl>{([['Application', item.application], ['Error message', item.errorMessage], ['Root cause', item.rootCause], ['Troubleshooting steps', item.troubleshootingSteps]] as const)
+            .filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        </section>}
+        {canChangeStatus && <Investigation key={`ai-${item.id}`} incidentId={item.id}/>}
+        {canChangeStatus && <SimilarIncidents key={item.id} incidentId={item.id}/>}
         <section className="incident-detail-card incident-comments-card">
           <div className="incident-comment-tabs" role="tablist" aria-label="Incident comments">
             <button type="button" role="tab" aria-selected={activeCommentTab === 'public'} className={activeCommentTab === 'public' ? 'active' : ''} onClick={() => setActiveCommentTab('public')}>Public Comments ({publicComments.length})</button>
@@ -1610,9 +1565,12 @@ function SlaMonitor() {
 
 function App() {
   const [auth,setAuth]=useState<User|null>(null)
+  // Only the app asks for a server. The website belongs to one.
+  const [server, setServerAddress] = useState(isApp ? getServer() : 'website')
   const [expiresAtUtc,setExpiresAtUtc]=useState(localStorage.getItem('resolveit-expires-at') || '')
   const [sessionChecked,setSessionChecked]=useState(false)
   useEffect(() => {
+    if (!server) return
     let active = true
     api.get('/api/auth/me').then(({ data }) => {
       if (!active) return
@@ -1623,17 +1581,20 @@ function App() {
       localStorage.removeItem('resolveit-expires-at')
     }).finally(() => { if (active) setSessionChecked(true) })
     return () => { active = false }
-  }, [])
+  }, [server])
   const login=(user:User,expires:string)=>{localStorage.setItem('resolveit-user',JSON.stringify(user));localStorage.setItem('resolveit-expires-at',expires);setExpiresAtUtc(expires);setAuth(user)}
   const updateUser=(user:User)=>{localStorage.setItem('resolveit-user',JSON.stringify(user));setAuth(user)}
-  const clearSession=()=>{localStorage.removeItem('resolveit-user');localStorage.removeItem('resolveit-expires-at');setAuth(null);setExpiresAtUtc('')}
+  const clearSession=()=>{localStorage.removeItem('resolveit-user');localStorage.removeItem('resolveit-expires-at');clearToken();setAuth(null);setExpiresAtUtc('')}
   const logout=()=>{void api.post('/api/auth/logout').catch(()=>undefined).finally(clearSession)}
+  if (!server) return <ServerSetup onConnected={setServerAddress}/>
   if (!sessionChecked) return <div className="login-page"><p>Checking your session…</p></div>
-  if(!auth) return <BrowserRouter><Routes>
+  // A link from an email must also open while somebody is signed in on this computer.
+  const openedFromEmail = ['/account/setup-password', '/account/reset-password'].includes(window.location.pathname)
+  if(!auth || openedFromEmail) return <BrowserRouter><Routes>
     <Route path="/forgot-password" element={<ForgotPassword/>}/>
     <Route path="/account/setup-password" element={<PasswordSetup mode="setup"/>}/>
     <Route path="/account/reset-password" element={<PasswordSetup mode="reset"/>}/>
-    <Route path="*" element={<Login onLogin={login}/>}/>
+    <Route path="*" element={<Login onLogin={login} onChangeServer={isApp ? () => { clearToken(); setSessionChecked(false); setServerAddress('') } : undefined}/>}/>
   </Routes></BrowserRouter>
   if (auth.mustChangePassword) return <BrowserRouter><RequiredPasswordChange onLogout={logout}/></BrowserRouter>
   const requesterOnly = hasAnyRole(auth, ['Requester']) && !hasAnyRole(auth, operationalRoles) && !hasAnyRole(auth, ['SupportEngineer'])
@@ -1654,10 +1615,14 @@ function App() {
     <Route path="/teams" element={<RoleRoute user={auth} roles={[...operationalRoles,'SupportEngineer']}>{engineerOnly ? <EngineerTeamIncidents user={auth}/> : managerOnly ? <ManagerTeamMonitoring/> : <TeamManagement user={auth}/>}</RoleRoute>}/>
     <Route path="/users" element={<RoleRoute user={auth} roles={operationalRoles}><UserManagement user={auth}/></RoleRoute>}/>
     <Route path="/problems" element={<RoleRoute user={auth} roles={operationalRoles}><ProblemManagement user={auth}/></RoleRoute>}/>
+    <Route path="/intelligence" element={<RoleRoute user={auth} roles={internalRoles}><Intelligence/></RoleRoute>}/>
+    <Route path="/assistant/:id?" element={<Assistant/>}/>
+    <Route path="/knowledge" element={<KnowledgeBase user={auth}/>}/>
     <Route path="/reports" element={<RoleRoute user={auth} roles={operationalRoles}><Reports/></RoleRoute>}/>
     <Route path="/admin/roles" element={<RoleRoute user={auth} roles={['Admin','Administrator']}><AdminRoleManagement/></RoleRoute>}/>
     <Route path="/admin/create-user" element={<RoleRoute user={auth} roles={['Admin','Administrator']}><AdminCreateUserPage/></RoleRoute>}/>
     <Route path="/admin/job-categories" element={<RoleRoute user={auth} roles={['Admin','Administrator']}><AdminJobCategories/></RoleRoute>}/>
+    <Route path="/admin/ai-monitoring" element={<RoleRoute user={auth} roles={['Admin','Administrator']}><AiMonitoring/></RoleRoute>}/>
     <Route path="/admin/audit" element={<RoleRoute user={auth} roles={['Admin','Administrator']}><AdminAuditHistory/></RoleRoute>}/>
     <Route path="*" element={<Navigate to="/" replace/>}/>
   </Routes></Shell></BrowserRouter>

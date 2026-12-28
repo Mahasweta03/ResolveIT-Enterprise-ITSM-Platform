@@ -48,6 +48,8 @@ public sealed class IncidentWorkflowService(ResolveItDbContext db, IIncidentNoti
                 Category = category.CategoryName,
                 CategoryRecord = category,
                 Priority = request.Priority,
+                Application = Optional(request.Application),
+                ErrorMessage = Optional(request.ErrorMessage),
                 CreatedByUserId = actorUserId,
                 TeamId = request.TeamId,
                 Status = IncidentStatus.New,
@@ -60,14 +62,9 @@ public sealed class IncidentWorkflowService(ResolveItDbContext db, IIncidentNoti
                     ResolutionDeadlineUtc = now.AddMinutes(policy.ResolutionMinutes)
                 }
             };
-            incident.History.Add(new IncidentHistory
-            {
-                ActorUserId = actorUserId,
-                Action = "Created",
-                Details = $"Ticket {ticketNumber} created",
-                NewValue = IncidentStatus.New.ToString(),
-                CreatedAtUtc = now
-            });
+            incident.History = new IncidentHistory();
+            incident.History.Record(incident.Status, actorUserId, "Created", $"Ticket {ticketNumber} created", now,
+                newValue: IncidentStatus.New.ToString());
             db.Incidents.Add(incident);
             audit.Record(actorUserId, "Incident created", "Incident", incident.Id.ToString(),
                 $"Ticket: {ticketNumber}; priority: {incident.Priority}; category: {category.CategoryName}", now);
@@ -87,4 +84,6 @@ public sealed class IncidentWorkflowService(ResolveItDbContext db, IIncidentNoti
             TicketNumberLock.Release();
         }
     }
+
+    private static string? Optional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

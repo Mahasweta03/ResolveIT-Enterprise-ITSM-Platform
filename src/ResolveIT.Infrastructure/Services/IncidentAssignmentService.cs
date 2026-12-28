@@ -101,17 +101,11 @@ public sealed class IncidentAssignmentService(ResolveItDbContext db, IIncidentNo
                 await notifications.AddAsync([assignee.Id], $"incident:{incident.Id}:assignment:{assignment.AssignmentId}",
                     wasPreviouslyAssigned ? "Incident reassigned" : "Incident assigned",
                     $"{incident.TicketNumber}: {incident.Title}", $"/incidents/{incident.Id}", now, cancellationToken);
-            var history = new IncidentHistory
-            {
-                IncidentId = incidentId,
-                ActorUserId = assignedByUserId,
-                Action = assignment.AssignedToUserId is null && assignment.TeamId is null ? "Unassigned" : "Assigned",
-                OldValue = string.Join(":", currentAssignments.Select(current => $"{current.TeamId}:{current.AssignedToUserId}")),
-                NewValue = $"{assignment.TeamId}:{assignment.AssignedToUserId}",
-                Details = assignment.AssignedToUserId is null && assignment.TeamId is null ? "Incident unassigned" : "Incident assignment updated",
-                CreatedAtUtc = now
-            };
-            db.IncidentHistory.Add(history);
+            var unassigned = assignment.AssignedToUserId is null && assignment.TeamId is null;
+            await db.RecordHistoryAsync(incident, assignedByUserId, unassigned ? "Unassigned" : "Assigned",
+                unassigned ? "Incident unassigned" : "Incident assignment updated", now,
+                string.Join(":", currentAssignments.Select(current => $"{current.TeamId}:{current.AssignedToUserId}")),
+                $"{assignment.TeamId}:{assignment.AssignedToUserId}", cancellationToken);
             audit.Record(assignedByUserId, wasPreviouslyAssigned ? "Incident reassigned" : "Incident assigned",
                 "Incident", incident.Id.ToString(),
                 $"Team: {assignment.TeamId?.ToString() ?? "none"}; engineer: {assignment.AssignedToUserId ?? "none"}",

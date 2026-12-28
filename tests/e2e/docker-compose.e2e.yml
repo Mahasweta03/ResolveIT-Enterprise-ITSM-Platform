@@ -1,0 +1,20 @@
+# Added to docker-compose.yml for the end-to-end test: own data volumes and a stand-in for OpenAI. See docs/TESTING.md.
+services:
+  sqlserver:
+    environment:
+      MSSQL_MEMORY_LIMIT_MB: "1024"
+  ai-service:
+    environment:
+      LLM_PROVIDER: "openai"
+      EMBEDDING_PROVIDER: "openai"
+      OPENAI_API_KEY: "not-used-by-the-stand-in"
+      OPENAI_BASE_URL: "http://host.docker.internal:8301/v1"
+      LLM_MODEL: "scripted-stand-in"
+      EMBEDDING_MODEL: "bge-small-en-v1.5"
+      EMBEDDING_DIMENSIONS: "384"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  resolveit-sql-data:
+    name: resolveit-e2e-sql-data

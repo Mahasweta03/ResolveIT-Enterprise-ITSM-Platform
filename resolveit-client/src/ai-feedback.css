@@ -1,0 +1,8 @@
+.ai-opinion { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; color: #44546a; font-size: var(--text-sm); }
+.ai-opinion button { display: inline-flex; align-items: center; padding: 5px 8px; border: 1px solid #d7e1ef; border-radius: 6px; background: #fff; color: #44546a; font-size: var(--text-sm); cursor: pointer; }
+.ai-opinion button[aria-pressed='true'] { border-color: #2563eb; background: #e8f0ff; color: #1d4a9e; }
+.ai-opinion-more { display: flex; flex-wrap: wrap; align-items: center; flex-basis: 100%; gap: 6px; }
+.ai-opinion-more > div { display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 6px; }
+.ai-opinion-more input { flex: 1; min-width: 150px; padding: 5px 9px; border: 1px solid #d7e1ef; border-radius: 6px; font: inherit; }
+.ai-opinion-more small { flex-basis: 100%; color: #5b6b80; font-size: var(--text-sm); }
+.ai-opinion-error { color: #b42318; }

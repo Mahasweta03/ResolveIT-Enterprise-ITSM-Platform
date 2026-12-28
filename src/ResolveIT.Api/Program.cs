@@ -11,6 +11,7 @@ using ResolveIT.Application.Services;
 using ResolveIT.Api.Services;
 using ResolveIT.Infrastructure.Data;
 using Serilog;
+using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseSerilog((ctx, lc) => lc.ReadFrom.Configuration(ctx.Configuration).WriteTo.Console());
@@ -43,7 +44,8 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     options.Lockout.MaxFailedAccessAttempts = 5;
 }).AddRoles<IdentityRole>().AddEntityFrameworkStores<ResolveItDbContext>().AddSignInManager().AddDefaultTokenProviders();
 builder.Services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(2));
-builder.Services.AddScoped<ResolveIT.Api.Services.IAccountEmailSender, ResolveIT.Api.Services.AccountEmailSender>();
+builder.Services.AddSingleton<ResolveIT.Api.Services.IAccountEmailSender, ResolveIT.Api.Services.AccountEmailSender>();
+builder.Services.AddSingleton<ResolveIT.Api.Services.PasswordResetMailer>();
 
 var jwtKey = builder.Configuration["Jwt:Key"];
 if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
@@ -82,7 +84,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 });
 builder.Services.AddAuthorization(options => options.FallbackPolicy = options.DefaultPolicy);
 builder.Services.AddSignalR();
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new UtcDateTimeConverter()));
 builder.Services.AddScoped<ResolveIT.Api.Services.IReportsService, ResolveIT.Api.Services.ReportsService>();
 builder.Services.AddScoped<ResolveIT.Api.Services.IncidentAccessService>();
 builder.Services.AddScoped<IAuditLogService, ResolveIT.Infrastructure.Services.AuditLogService>();
@@ -90,13 +93,20 @@ builder.Services.AddScoped<IIncidentNotificationService, ResolveIT.Infrastructur
 builder.Services.AddScoped<IIncidentWorkflowService, ResolveIT.Infrastructure.Services.IncidentWorkflowService>();
 builder.Services.AddScoped<IIncidentAssignmentService, ResolveIT.Infrastructure.Services.IncidentAssignmentService>();
 builder.Services.AddAiService(builder.Configuration);
+builder.Services.AddKnowledgeBase();
+builder.Services.AddHealthEndpoints();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddCors(o => o.AddPolicy("Client", p => p.WithOrigins("http://localhost:5173", "https://localhost:5173").AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+builder.Services.AddCors(o => o.AddPolicy("Client", p => p.WithOrigins("http://localhost:5173", "https://localhost:5173",
+    "http://localhost", "capacitor://localhost") // The mobile app on Android and iPhone.
+    .AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 builder.Services.AddHostedService<ResolveIT.Api.Services.SlaMonitorService>();
 
 var app = builder.Build();
-app.UseSerilogRequestLogging();
+app.UseSerilogRequestLogging(options => options.GetLevel = (context, _, exception) =>
+    exception is not null || context.Response.StatusCode >= 500 ? LogEventLevel.Error
+    : context.Request.Path.StartsWithSegments(HealthEndpoints.Path) ? LogEventLevel.Debug // Called every few seconds.
+    : LogEventLevel.Information);
 app.UseCors("Client");
 app.Use(async (context, next) =>
 {
@@ -112,9 +122,12 @@ app.Use(async (context, next) =>
     }
     await next();
 });
+app.UseMiddleware<ResolveIT.Api.Services.AiAuditMiddleware>(); // Before authorization, so that it also sees rejected requests.
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
+app.MapHealthEndpoints();
 app.MapHub<ResolveIT.Api.Hubs.NotificationHub>("/hubs/notifications");
 if (app.Environment.IsDevelopment())
 {
@@ -122,6 +135,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+var demoData = DemoDataCommand.Parse(args, app); // Before any change to the database.
 await Program.StartupInitializationLock.WaitAsync();
 try
 {
@@ -205,6 +219,17 @@ try
 }
 finally { Program.StartupInitializationLock.Release(); }
 
+if (args.Contains(AdminPasswordCommand.Argument))
+{
+    await AdminPasswordCommand.RunAsync(app.Services, builder.Configuration["SeedAdmin:Email"], builder.Configuration["SeedAdmin:Password"]);
+    Console.WriteLine("The admin password was reset.");
+    return;
+}
+if (demoData is not null)
+{
+    await demoData.RunAsync(app);
+    return;
+}
 app.Run();
 
 public partial class Program

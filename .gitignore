@@ -38,6 +38,9 @@ __pycache__/
 *.sqlite3
 /qdrant_storage/
 
+# RAG evaluation reports
+/ai-service/evaluation-results/
+
 # Uploaded documents
 /ai-service/uploads/
 /uploads/
