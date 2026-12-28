@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import axios from 'axios'
 import { Download, Plus, X } from 'lucide-react'
 import { api, getUserTimezone } from './api'
+import { saveFile } from './platform'
 import './admin.css'
 import './knowledge.css'
 
@@ -276,12 +277,7 @@ export function KnowledgeBase({ user }: { user: KnowledgeUser }) {
     setError('')
     try {
       const { data } = await api.get<Blob>(`${endpoint}/${item.id}/file`, { responseType: 'blob' })
-      const url = URL.createObjectURL(data)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = item.fileName
-      anchor.click()
-      URL.revokeObjectURL(url)
+      await saveFile(data, item.fileName)
     } catch { setError('The file could not be downloaded.') }
   }
   const filter = (set: (value: string) => void) => (value: string) => { set(value); setPage(1) }

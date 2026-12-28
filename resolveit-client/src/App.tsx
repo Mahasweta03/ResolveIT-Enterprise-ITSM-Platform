@@ -19,7 +19,8 @@ import { EngineerDashboard, EngineerAssignedIncidents, EngineerTeamIncidents, En
 import { ManagerDashboard, ManagerUnassignedIncidents, ManagerAssignmentConsole, ManagerTeamMonitoring, ManagerEscalations, ManagerProfile } from './ManagerPages'
 import { AdminAuditHistory, AdminDashboard, AdminJobCategories, AdminRoleManagement } from './AdminPages'
 import { AdminCreateUserPage } from './AdminCreateUserPage'
-import { ForgotPassword, Login, PasswordSetup, RequiredPasswordChange } from './AuthPages'
+import { ForgotPassword, Login, PasswordSetup, RequiredPasswordChange, ServerSetup } from './AuthPages'
+import { clearToken, getServer, isApp, saveFile } from './platform'
 import './manager.css'
 import './index.css'
 import './dashboard.css'
@@ -584,12 +585,7 @@ function Dashboard() {
       ...queue.map(item => [priorityLabels[item.priorityValue], item.count, item.responseMinutes, item.resolutionMinutes]),
     ]
     const csv = rows.map(row => row.map(value => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n')
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = 'resolveit-dashboard.csv'
-    anchor.click()
-    URL.revokeObjectURL(url)
+    void saveFile(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'resolveit-dashboard.csv')
   }
 
   const activeQueueTotal = queue.reduce((total, item) => total + item.count, 0)
@@ -1569,9 +1565,12 @@ function SlaMonitor() {
 
 function App() {
   const [auth,setAuth]=useState<User|null>(null)
+  // Only the app asks for a server. The website belongs to one.
+  const [server, setServerAddress] = useState(isApp ? getServer() : 'website')
   const [expiresAtUtc,setExpiresAtUtc]=useState(localStorage.getItem('resolveit-expires-at') || '')
   const [sessionChecked,setSessionChecked]=useState(false)
   useEffect(() => {
+    if (!server) return
     let active = true
     api.get('/api/auth/me').then(({ data }) => {
       if (!active) return
@@ -1582,11 +1581,12 @@ function App() {
       localStorage.removeItem('resolveit-expires-at')
     }).finally(() => { if (active) setSessionChecked(true) })
     return () => { active = false }
-  }, [])
+  }, [server])
   const login=(user:User,expires:string)=>{localStorage.setItem('resolveit-user',JSON.stringify(user));localStorage.setItem('resolveit-expires-at',expires);setExpiresAtUtc(expires);setAuth(user)}
   const updateUser=(user:User)=>{localStorage.setItem('resolveit-user',JSON.stringify(user));setAuth(user)}
-  const clearSession=()=>{localStorage.removeItem('resolveit-user');localStorage.removeItem('resolveit-expires-at');setAuth(null);setExpiresAtUtc('')}
+  const clearSession=()=>{localStorage.removeItem('resolveit-user');localStorage.removeItem('resolveit-expires-at');clearToken();setAuth(null);setExpiresAtUtc('')}
   const logout=()=>{void api.post('/api/auth/logout').catch(()=>undefined).finally(clearSession)}
+  if (!server) return <ServerSetup onConnected={setServerAddress}/>
   if (!sessionChecked) return <div className="login-page"><p>Checking your session…</p></div>
   // A link from an email must also open while somebody is signed in on this computer.
   const openedFromEmail = ['/account/setup-password', '/account/reset-password'].includes(window.location.pathname)
@@ -1594,7 +1594,7 @@ function App() {
     <Route path="/forgot-password" element={<ForgotPassword/>}/>
     <Route path="/account/setup-password" element={<PasswordSetup mode="setup"/>}/>
     <Route path="/account/reset-password" element={<PasswordSetup mode="reset"/>}/>
-    <Route path="*" element={<Login onLogin={login}/>}/>
+    <Route path="*" element={<Login onLogin={login} onChangeServer={isApp ? () => { clearToken(); setSessionChecked(false); setServerAddress('') } : undefined}/>}/>
   </Routes></BrowserRouter>
   if (auth.mustChangePassword) return <BrowserRouter><RequiredPasswordChange onLogout={logout}/></BrowserRouter>
   const requesterOnly = hasAnyRole(auth, ['Requester']) && !hasAnyRole(auth, operationalRoles) && !hasAnyRole(auth, ['SupportEngineer'])

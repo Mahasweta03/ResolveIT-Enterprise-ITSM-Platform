@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
-import { ArrowLeft, ArrowRight, BadgeCheck, CheckCircle2, CircleAlert, Eye, EyeOff, HardHat, LoaderCircle, Lock, Mail, ShieldCheck, User, UserCog, Users, Zap } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BadgeCheck, CheckCircle2, CircleAlert, Eye, EyeOff, HardHat, LoaderCircle, Lock, Mail, Server, ShieldCheck, User, UserCog, Users, Zap } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api } from './api'
+import { completeServerAddress, getServer, isApp, setServer, setToken } from './platform'
 import './auth.css'
 
 // Only a visual choice. The account decides which role somebody gets.
@@ -50,7 +51,7 @@ function ExampleTicker() {
   </div>
 }
 
-function AuthLayout({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
+function AuthLayout({ children, footer, showStatus = true }: { children: ReactNode; footer?: ReactNode; showStatus?: boolean }) {
   return <div className="auth-page">
     <aside className="auth-aside">
       <svg className="auth-grid" aria-hidden="true" viewBox="0 0 640 1024" fill="none" preserveAspectRatio="xMidYMid slice">
@@ -60,7 +61,7 @@ function AuthLayout({ children, footer }: { children: ReactNode; footer?: ReactN
       </svg>
       <div className="auth-brand-bar auth-rise-1">
         <div className="auth-brand"><span className="auth-logo"><ShieldCheck size={22}/></span><div><strong>ResolveIT</strong><small>Enterprise Incident &amp; SLA Hub</small></div></div>
-        <SystemStatus/>
+        {showStatus && <SystemStatus/>}
       </div>
       <div className="auth-story">
         <div className="auth-headline auth-rise-2">
@@ -125,7 +126,40 @@ function SubmitButton({ busy, busyText, children }: { busy: boolean; busyText: s
   return <button className="auth-primary" type="submit" disabled={busy}>{busy ? <>{busyText}<LoaderCircle className="auth-spin" size={16}/></> : children}</button>
 }
 
-export function Login<TUser>({ onLogin }: { onLogin: (user: TUser, expiresAtUtc: string) => void }) {
+/** First page of the app. */
+export function ServerSetup({ onConnected }: { onConnected: (address: string) => void }) {
+  const [address, setAddress] = useState(getServer())
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setError('')
+    const server = completeServerAddress(address)
+    if (!server) { setError('Enter an address such as 192.168.0.100:5156 or resolveit.company.com.'); return }
+    setBusy(true)
+    try {
+      const { data } = await axios.get(`${server}/health/ready`, { timeout: 8000 })
+      if (data !== 'Healthy') throw new Error('Not a ResolveIT server.')
+      setServer(server)
+      onConnected(server)
+    } catch {
+      setError(`No ResolveIT server answered at ${server}. Check the address, that the server is running, and that this phone is on the right network.`)
+      setBusy(false)
+    }
+  }
+  return <AuthLayout showStatus={false}>
+    <Heading title="Connect to ResolveIT" text="Enter the address of your company's ResolveIT server. Your IT team can tell you."/>
+    <form className="auth-form" onSubmit={submit}>
+      {error && <Notice kind="error">{error}</Notice>}
+      <div className="auth-field"><label htmlFor="auth-server">Server address</label>
+        <div className="auth-input"><Server size={16}/><input id="auth-server" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="resolveit.company.com" value={address} onChange={event => setAddress(event.target.value)} required/></div>
+      </div>
+      <SubmitButton busy={busy} busyText="Connecting…">Connect<ArrowRight size={16}/></SubmitButton>
+    </form>
+  </AuthLayout>
+}
+
+export function Login<TUser>({ onLogin, onChangeServer }: { onLogin: (user: TUser, expiresAtUtc: string) => void; onChangeServer?: () => void }) {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -142,6 +176,7 @@ export function Login<TUser>({ onLogin }: { onLogin: (user: TUser, expiresAtUtc:
     setBusy(true)
     try {
       const { data } = await api.post('/api/auth/login', { email, password })
+      if (isApp) setToken(data.accessToken)
       onLogin(data.user, data.expiresAtUtc)
       navigate('/')
     } catch (requestError) {
@@ -158,6 +193,7 @@ export function Login<TUser>({ onLogin }: { onLogin: (user: TUser, expiresAtUtc:
       <EmailField value={email} onChange={setEmail}/>
       <PasswordField id="auth-password" label="Password" value={password} onChange={setPassword} action={<Link to="/forgot-password" state={{ email }}>Forgot password?</Link>}/>
       <SubmitButton busy={busy} busyText="Authenticating…">Sign In to ResolveIT<ArrowRight size={16}/></SubmitButton>
+      {onChangeServer && <button className="auth-secondary" type="button" onClick={onChangeServer}><Server size={16}/>Change server</button>}
     </form>
   </AuthLayout>
 }
@@ -187,7 +223,7 @@ export function ForgotPassword() {
     <Heading title="Reset your password" text="Enter your corporate email and we will send a time-limited reset link."/>
     <form className="auth-form" onSubmit={submit}>
       {error && <Notice kind="error">{error}</Notice>}
-      {message && <Notice kind="success">{message}{resetUrl && <> <a href={resetUrl}>Continue to password reset</a></>}</Notice>}
+      {message && <Notice kind="success">{message}{resetUrl && <> <a href={isApp ? resetUrl.replace(/^https?:\/\/[^/]+/, '') : resetUrl}>Continue to password reset</a></>}</Notice>}
       <EmailField value={email} onChange={setEmail}/>
       <SubmitButton busy={busy} busyText="Sending…">Send Reset Link</SubmitButton>
       <Link className="auth-secondary" to="/"><ArrowLeft size={16}/>Back to Sign In</Link>

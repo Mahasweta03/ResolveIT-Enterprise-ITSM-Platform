@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import axios from 'axios'
 import { Download } from 'lucide-react'
 import { api } from './api'
+import { saveFile } from './platform'
 import './reports.css'
 
 type ReportsSummary = {
@@ -160,14 +161,7 @@ export function Reports() {
       ['SLA compliance (%)', data.slaCompliance ?? 'No data'],
     ]
     const csv = rows.map(row => row.map(value => escapeCsv(value ?? '')).join(',')).join('\r\n')
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = 'resolveit-report.csv'
-    document.body.appendChild(anchor)
-    anchor.click()
-    anchor.remove()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    void saveFile(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'resolveit-report.csv')
   }
 
   const periodLabel = period === 'custom' && range

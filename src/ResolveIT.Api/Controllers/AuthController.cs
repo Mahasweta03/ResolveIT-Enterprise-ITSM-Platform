@@ -71,11 +71,16 @@ public sealed class AuthController : ControllerBase
             claims, expires: expiresAtUtc,
             signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
         var compactToken = new JwtSecurityTokenHandler().WriteToken(token);
-        Response.Cookies.Append(AuthCookieDefaults.Name, compactToken, SessionCookieOptions(expiresAtUtc));
+        // The mobile app runs on another origin, where the cookie would not be sent. It gets the token itself instead.
+        // Browsers never receive the token in a form that scripts can read.
+        var isMobileApp = Request.Headers["X-ResolveIT-Client"] == "app";
+        if (!isMobileApp)
+            Response.Cookies.Append(AuthCookieDefaults.Name, compactToken, SessionCookieOptions(expiresAtUtc));
 
         return Ok(new
         {
             expiresAtUtc,
+            accessToken = isMobileApp ? compactToken : null,
             user = new { user.Id, user.DisplayName, user.Email, user.EmployeeId, user.Department, user.MustChangePassword, roles }
         });
     }
