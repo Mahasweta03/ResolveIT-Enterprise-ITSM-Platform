@@ -97,7 +97,9 @@ builder.Services.AddKnowledgeBase();
 builder.Services.AddHealthEndpoints();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddCors(o => o.AddPolicy("Client", p => p.WithOrigins("http://localhost:5173", "https://localhost:5173").AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+builder.Services.AddCors(o => o.AddPolicy("Client", p => p.WithOrigins("http://localhost:5173", "https://localhost:5173",
+    "http://localhost", "capacitor://localhost") // The mobile app on Android and iPhone.
+    .AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 builder.Services.AddHostedService<ResolveIT.Api.Services.SlaMonitorService>();
 
 var app = builder.Build();

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ResolveIT</string>
+    <string name="title_activity_main">ResolveIT</string>
+    <string name="package_name">com.resolveit.app</string>
+    <string name="custom_url_scheme">com.resolveit.app</string>
+</resources>

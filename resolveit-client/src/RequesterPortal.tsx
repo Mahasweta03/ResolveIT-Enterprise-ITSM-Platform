@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, CircleAlert, MessageSquare, Paperclip, RotateCcw, Send, Upload, X } from 'lucide-react'
 import { api, getUserTimezone } from './api'
+import { saveFile } from './platform'
 import './requester.css'
 
 export type RequesterUser = { id: string; displayName: string; email: string; employeeId?: string | null; department?: string | null; roles?: string[] }
@@ -180,9 +181,7 @@ export function RequesterIncidentDetail({ user }: { user: RequesterUser }) {
   const downloadAttachment = async (attachment: Attachment) => {
     try {
       const response = await api.get(`/api/incidents/${id}/attachments/${attachment.id}`, { responseType: 'blob' })
-      const url = URL.createObjectURL(response.data)
-      const anchor = document.createElement('a'); anchor.href = url; anchor.download = attachment.fileName; anchor.click()
-      URL.revokeObjectURL(url)
+      await saveFile(response.data, attachment.fileName)
     } catch { setError('Attachment could not be downloaded.') }
   }
   if (!item) return <section className="requester-page">{error || 'Loading incident…'}</section>

@@ -45,6 +45,7 @@ Without Docker, follow [docs/SETUP.md](docs/SETUP.md).
 |---|---|
 | [Architecture](docs/ARCHITECTURE.md) | Parts of the system and how they work together |
 | [Local setup](docs/SETUP.md) | Running it on a development computer, demo data |
+| [Android app](docs/MOBILE.md) | Building the app and trying it on a phone |
 | [Docker](docs/DOCKER.md) | Docker Compose and all settings |
 | [Deployment](docs/DEPLOYMENT.md) | HTTPS, backups, updates, checklist |
 | [Testing](docs/TESTING.md) | All test suites |

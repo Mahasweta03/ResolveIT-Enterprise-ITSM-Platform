@@ -1,0 +1,7 @@
+{
+  "appId": "com.resolveit.app",
+  "appName": "ResolveIT",
+  "webDir": "dist-app",
+  "server": { "androidScheme": "http" },
+  "android": { "backgroundColor": "#0f172a" }
+}
