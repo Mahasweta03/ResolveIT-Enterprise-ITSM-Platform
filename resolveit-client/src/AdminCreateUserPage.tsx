@@ -6,7 +6,7 @@ import './admin.css'
 type Team = { id: string; name: string; isActive: boolean }
 const roleNames: Record<string, string> = { Admin: 'Admin', IncidentManager: 'Manager', SupportEngineer: 'Support Engineer', Requester: 'Employee' }
 const initialForm = { displayName: '', email: '', department: '', jobTitle: '', role: 'SupportEngineer', teamId: '', onboardingMethod: 'activationLink', activateImmediately: true }
-type CreatedAccount = { displayName: string; invitationSent: boolean; setupUrl?: string; temporaryPassword?: string; isActive: boolean }
+type CreatedAccount = { displayName: string; employeeId: string; invitationSent: boolean; setupUrl?: string; temporaryPassword?: string; isActive: boolean }
 
 export function AdminCreateUserPage() {
   const [teams, setTeams] = useState<Team[]>([])
@@ -17,14 +17,15 @@ export function AdminCreateUserPage() {
   useEffect(() => { api.get('/api/teams').then(response => setTeams(response.data)).catch(() => setError('Support teams could not be loaded.')) }, [])
   const update = (key: keyof typeof initialForm, value: string | boolean) => setForm(current => ({ ...current, [key]: value }))
   const submit = async (event: FormEvent) => {
-    event.preventDefault(); setSaving(true); setError(''); setCreated(null)
+    event.preventDefault()
     if (form.role === 'SupportEngineer' && !form.teamId) {
       setError('A support engineer must be assigned to a support team.')
       return
-    }; setSaving(true); setError(''); setCreated(null)
+    }
+    setSaving(true); setError(''); setCreated(null)
     try {
       const response = await api.post('/api/users', {
-        displayName: form.displayName.trim(), email: form.email.trim(), employeeId: null,
+        displayName: form.displayName.trim(), email: form.email.trim(),
         department: form.department.trim() || null, jobTitle: form.jobTitle.trim() || null,
         role: form.role, teamId: form.role === 'SupportEngineer' ? form.teamId || null : null,
         onboardingMethod: form.onboardingMethod, activateImmediately: form.activateImmediately,
@@ -45,12 +46,13 @@ export function AdminCreateUserPage() {
   const reset = () => setForm(initialForm)
   return <section className="admin-page admin-create-layout">
     {error && <p className="admin-error" role="alert">{error}</p>}
-    {created && <div className="admin-success" role="status"><span>{created.displayName} was created. {created.temporaryPassword ? <>Temporary password: <strong>{created.temporaryPassword}</strong>. Share it securely with the new user.</> : created.invitationSent ? 'An account setup invitation was sent.' : <>The account setup link is ready to share. {created.setupUrl && <a href={created.setupUrl}>Open setup link</a>}</>}{!created.isActive && ' Account created inactive.'}</span><button type="button" onClick={() => setCreated(null)} aria-label="Dismiss"><X size={14}/></button></div>}
+    {created && <div className="admin-success" role="status"><span>{created.displayName} was created with employee ID <strong>{created.employeeId}</strong>. {created.temporaryPassword ? <>Temporary password: <strong>{created.temporaryPassword}</strong>. Share it securely with the new user.</> : created.invitationSent ? 'An account setup invitation was sent.' : <>The account setup link is ready to share. {created.setupUrl && <a href={created.setupUrl}>Open setup link</a>}</>}{!created.isActive && ' Account created inactive.'}</span><button type="button" onClick={() => setCreated(null)} aria-label="Dismiss"><X size={14}/></button></div>}
     <section className="admin-card admin-create-card">
       <header><h3>Account Details &amp; Assignment</h3></header>
       <form className="admin-user-form" onSubmit={submit}>
         <label>Full Name<input required maxLength={120} value={form.displayName} onChange={event => update('displayName', event.target.value)}/></label>
         <label>Corporate Email<input required type="email" value={form.email} onChange={event => update('email', event.target.value)}/></label>
+        <label>Employee ID<input value="Assigned automatically" readOnly/></label>
         <label>Department<input maxLength={120} value={form.department} onChange={event => update('department', event.target.value)}/></label>
         <label>Job Title<input maxLength={120} value={form.jobTitle} onChange={event => update('jobTitle', event.target.value)}/></label>
         <label>System Role<select value={form.role} onChange={event => { update('role', event.target.value); if (event.target.value !== 'SupportEngineer') update('teamId', '') }}>{Object.entries(roleNames).map(([role,name]) => <option key={role} value={role}>{name}</option>)}</select></label>
@@ -62,6 +64,6 @@ export function AdminCreateUserPage() {
         <footer><button type="button" onClick={reset}>Reset Form</button><button className="primary" type="submit" disabled={saving}><Users size={14}/>{saving ? 'Provisioning…' : 'Provision User Account'}</button></footer>
       </form>
     </section>
-    <aside className="admin-card admin-role-preview"><header><h3>Role Scope Preview</h3><span>{roleNames[form.role]}</span></header><p>{permissionText[0]}</p><ul>{permissionText[1].map(line => <li key={line}><CheckCircle2 size={13}/>{line}</li>)}{form.role !== 'Admin' && <li className="restricted"><CircleAlert size={13}/>{form.role === 'IncidentManager' ? 'Cannot manage users or system configuration' : form.role === 'SupportEngineer' ? 'Cannot modify SLA policies or manage users' : 'Cannot view other users’ incidents or internal notes'}</li>}</ul></aside>
+    <section className="admin-card admin-role-preview" aria-label="Role scope preview"><header><h3>Role Scope Preview</h3><span>{roleNames[form.role]}</span></header><p>{permissionText[0]}</p><ul>{permissionText[1].map(line => <li key={line}><CheckCircle2 size={13}/>{line}</li>)}{form.role !== 'Admin' && <li className="restricted"><CircleAlert size={13}/>{form.role === 'IncidentManager' ? 'Cannot manage users or system configuration' : form.role === 'SupportEngineer' ? 'Cannot modify SLA policies or manage users' : 'Cannot view other users’ incidents or internal notes'}</li>}</ul></section>
   </section>
 }

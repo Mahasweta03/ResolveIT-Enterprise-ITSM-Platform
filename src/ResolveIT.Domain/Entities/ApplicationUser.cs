@@ -5,6 +5,7 @@ namespace ResolveIT.Domain.Entities;
 public class ApplicationUser : IdentityUser
 {
     public string DisplayName { get; set; } = string.Empty;
+    /// <summary>Assigned by the database when the account is created, for example EMP-1001. Never changes.</summary>
     public string? EmployeeId { get; set; }
     public string? Department { get; set; }
     public Guid? DepartmentId { get; set; }

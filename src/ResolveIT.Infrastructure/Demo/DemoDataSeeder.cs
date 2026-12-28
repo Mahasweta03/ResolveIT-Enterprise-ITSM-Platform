@@ -55,7 +55,8 @@ public sealed class DemoDataSeeder(ResolveItDbContext db)
                 RootCause = item.RootCause, ResolutionSummary = item.Resolution, IsDemoData = true, CreatedByUserId = authorId,
                 CreatedAtUtc = created, UpdatedAtUtc = resolved, ResolvedAtUtc = resolved
             };
-            incident.History.Add(new() { ActorUserId = authorId, Action = "Demo data", Details = "This incident was invented for demonstrations.", CreatedAtUtc = created });
+            incident.History = new();
+            incident.History.Record(incident.Status, authorId, "Demo data", "This incident was invented for demonstrations.", created);
             if (item.WorkNote is not null)
                 incident.Comments.Add(new() { AuthorUserId = authorId, Body = item.WorkNote, IsInternal = true, CreatedAtUtc = resolved });
             db.Incidents.Add(incident);

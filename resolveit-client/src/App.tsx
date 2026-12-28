@@ -19,6 +19,7 @@ import { EngineerDashboard, EngineerAssignedIncidents, EngineerTeamIncidents, En
 import { ManagerDashboard, ManagerUnassignedIncidents, ManagerAssignmentConsole, ManagerTeamMonitoring, ManagerEscalations, ManagerProfile } from './ManagerPages'
 import { AdminAuditHistory, AdminDashboard, AdminJobCategories, AdminRoleManagement } from './AdminPages'
 import { AdminCreateUserPage } from './AdminCreateUserPage'
+import { ForgotPassword, Login, PasswordSetup, RequiredPasswordChange } from './AuthPages'
 import './manager.css'
 import './index.css'
 import './dashboard.css'
@@ -161,118 +162,6 @@ function AccessDenied() {
 
 function RoleRoute({ user, roles, children }: { user: User; roles: string[]; children: React.ReactNode }) {
   return hasAnyRole(user, roles) ? <>{children}</> : <AccessDenied />
-}
-
-function Login({ onLogin }: { onLogin: (user: User, expiresAtUtc: string) => void }) {
-  const navigate = useNavigate()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
-    setError('')
-    try {
-      const { data } = await api.post('/api/auth/login', { email, password })
-      onLogin(data.user, data.expiresAtUtc)
-      navigate('/')
-    } catch { setError('Invalid email or password') }
-  }
-  return <div className="login-page"><form className="login-card" onSubmit={submit}>
-    <div className="brand-mark">R</div><h1>ResolveIT</h1><p>IT Service Management</p>
-    <label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
-    <label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} required /></label>
-    {error && <div className="error">{error}</div>}
-    <a className="login-recovery-link" href="/forgot-password">Forgot password?</a>
-    <button className="primary" type="submit">Sign in</button>
-  </form></div>
-}
-
-function ForgotPassword() {
-  const [email, setEmail] = useState('')
-  const [message, setMessage] = useState('')
-  const [resetUrl, setResetUrl] = useState('')
-  const [error, setError] = useState('')
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
-    setError('')
-    setMessage('')
-    setResetUrl('')
-    try {
-      const { data } = await api.post('/api/auth/forgot-password', { email })
-      setMessage(data.message)
-      if (data.developmentResetUrl) setResetUrl(data.developmentResetUrl)
-    } catch (requestError) {
-      const responseMessage = axios.isAxiosError(requestError) && requestError.response?.data?.message
-      setError(typeof responseMessage === 'string' ? responseMessage : 'Password recovery could not be started. Try again later.')
-    }
-  }
-  return <div className="login-page"><form className="login-card" onSubmit={submit}>
-    <div className="brand-mark">R</div><h1>Reset password</h1><p>Enter your account email. If it matches an active account, we will send recovery instructions.</p>
-    <label>Email<input type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} required /></label>
-    {error && <div className="error" role="alert">{error}</div>}
-    {message && <div className="success" role="status">{message}</div>}
-    {resetUrl && <a href={resetUrl}>Continue to password reset</a>}
-    <button className="primary" type="submit">Send instructions</button>
-    <a className="login-recovery-link" href="/">Back to sign in</a>
-  </form></div>
-}
-
-function PasswordSetup({ mode }: { mode: 'setup' | 'reset' }) {
-  const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [error, setError] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [success, setSuccess] = useState('')
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
-    setError('')
-    if (password !== confirmPassword) { setError('The passwords do not match.'); return }
-    const userId = searchParams.get('userId')
-    const token = searchParams.get('token')
-    if (!userId || !token) { setError('This link is incomplete or invalid. Request a new one.'); return }
-    setSaving(true)
-    try {
-      const endpoint = mode === 'setup' ? '/api/auth/setup-password' : '/api/auth/reset-password'
-      const { data } = await api.post(endpoint, { userId, token, password })
-      setSuccess(data.message)
-    } catch (requestError) {
-      const responseMessage = axios.isAxiosError(requestError) && requestError.response?.data?.message
-      setError(typeof responseMessage === 'string' ? responseMessage : 'Password could not be set. Request a new link.')
-    } finally { setSaving(false) }
-  }
-  return <div className="login-page"><form className="login-card" onSubmit={submit}>
-    <div className="brand-mark">R</div><h1>{mode === 'setup' ? 'Set up your account' : 'Choose a new password'}</h1>
-    <p>Use at least 12 characters with upper and lower case letters, a number, and a symbol.</p>
-    <label>New password<input type="password" autoComplete="new-password" minLength={12} value={password} onChange={event => setPassword(event.target.value)} required /></label>
-    <label>Confirm password<input type="password" autoComplete="new-password" minLength={12} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} required /></label>
-    {error && <div className="error" role="alert">{error}</div>}
-    {success && <div className="success" role="status">{success}<button type="button" onClick={() => navigate('/')}>Go to sign in</button></div>}
-    {!success && <button className="primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save password'}</button>}
-  </form></div>
-}
-
-function RequiredPasswordChange({ onLogout }: { onLogout: () => void }) {
-  const [currentPassword, setCurrentPassword] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [error, setError] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [done, setDone] = useState(false)
-  const submit = async (event: FormEvent) => {
-    event.preventDefault(); setError('')
-    if (newPassword !== confirmPassword) { setError('The new passwords do not match.'); return }
-    setSaving(true)
-    try { await api.post('/api/auth/change-password', { currentPassword, newPassword }); setDone(true) }
-    catch (requestError) {
-      const responseMessage = axios.isAxiosError(requestError) && requestError.response?.data?.message
-      setError(typeof responseMessage === 'string' ? responseMessage : 'Password could not be updated.')
-    } finally { setSaving(false) }
-  }
-  return <div className="login-page"><form className="login-card" onSubmit={submit}><div className="brand-mark">R</div><h1>Change your password</h1><p>Your temporary password must be replaced before you can continue.</p>
-    {!done ? <><label>Temporary password<input type="password" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} required/></label><label>New password<input type="password" autoComplete="new-password" minLength={12} value={newPassword} onChange={event => setNewPassword(event.target.value)} required/></label><label>Confirm new password<input type="password" autoComplete="new-password" minLength={12} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} required/></label>{error && <div className="error" role="alert">{error}</div>}<button className="primary" type="submit" disabled={saving}>{saving ? 'Updating…' : 'Update Password'}</button></> : <div className="success" role="status">Password updated. Sign in with your new password.<button type="button" onClick={onLogout}>Continue to sign in</button></div>}
-  </form></div>
 }
 
 function getPageHeading(pathname: string, user: User) {
@@ -1677,7 +1566,9 @@ function App() {
   const clearSession=()=>{localStorage.removeItem('resolveit-user');localStorage.removeItem('resolveit-expires-at');setAuth(null);setExpiresAtUtc('')}
   const logout=()=>{void api.post('/api/auth/logout').catch(()=>undefined).finally(clearSession)}
   if (!sessionChecked) return <div className="login-page"><p>Checking your session…</p></div>
-  if(!auth) return <BrowserRouter><Routes>
+  // A link from an email must also open while somebody is signed in on this computer.
+  const openedFromEmail = ['/account/setup-password', '/account/reset-password'].includes(window.location.pathname)
+  if(!auth || openedFromEmail) return <BrowserRouter><Routes>
     <Route path="/forgot-password" element={<ForgotPassword/>}/>
     <Route path="/account/setup-password" element={<PasswordSetup mode="setup"/>}/>
     <Route path="/account/reset-password" element={<PasswordSetup mode="reset"/>}/>

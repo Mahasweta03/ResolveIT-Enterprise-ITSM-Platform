@@ -34,7 +34,7 @@ public sealed class IncidentConfiguration : IEntityTypeConfiguration<Incident>
             .HasForeignKey<IncidentSla>(sla => sla.IncidentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(incident => incident.Comments).WithOne(comment => comment.Incident)
             .HasForeignKey(comment => comment.IncidentId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasMany(incident => incident.History).WithOne(history => history.Incident)
-            .HasForeignKey(history => history.IncidentId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(incident => incident.History).WithOne(history => history.Incident)
+            .HasForeignKey<IncidentHistory>(history => history.IncidentId).OnDelete(DeleteBehavior.Restrict);
     }
 }

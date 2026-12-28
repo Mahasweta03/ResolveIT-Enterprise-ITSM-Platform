@@ -191,23 +191,9 @@ public class AuthAndApiTests : IClassFixture<TestApplicationFactory>
                 RespondedAtUtc = fromUtc.AddHours(3).UtcDateTime,
                 ResolvedAtUtc = fromUtc.AddHours(5).UtcDateTime
             });
-            db.IncidentHistory.AddRange(
-                new IncidentHistory
-                {
-                    IncidentId = reopenedIncident.Id,
-                    ActorUserId = "reports-test",
-                    Action = "Status changed",
-                    Details = IncidentStatus.Resolved.ToString(),
-                    CreatedAtUtc = fromUtc.AddHours(4).UtcDateTime
-                },
-                new IncidentHistory
-                {
-                    IncidentId = reopenedIncident.Id,
-                    ActorUserId = "reports-test",
-                    Action = "Reopened",
-                    Details = "Incident reopened.",
-                    CreatedAtUtc = fromUtc.AddHours(5).UtcDateTime
-                });
+            reopenedIncident.History = new IncidentHistory();
+            reopenedIncident.History.Record(IncidentStatus.Resolved, "reports-test", "Status changed", IncidentStatus.Resolved.ToString(), fromUtc.AddHours(4).UtcDateTime);
+            reopenedIncident.History.Record(IncidentStatus.InProgress, "reports-test", "Reopened", "Incident reopened.", fromUtc.AddHours(5).UtcDateTime);
             db.ProblemRecords.Add(new ProblemRecord
             {
                 Title = "Report test problem",

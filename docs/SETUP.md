@@ -44,7 +44,7 @@ dotnet user-secrets set "SeedUsers:1:Password" "<engineer-password>" --project s
 dotnet user-secrets set "SeedUsers:2:Password" "<requester-password>" --project src/ResolveIT.Api/ResolveIT.Api.csproj
 ```
 
-The configured seed account is created only when its email does not already exist. Existing Identity users and incident records remain in the same database. Admin-created accounts start inactive and receive a two-hour password setup link. In Development, the link is returned in the UI when SMTP is not configured. To send invitations and recovery emails, set `Email:From`, `Email:Smtp:Host`, `Email:Smtp:Port`, and optional `Email:Smtp:Username`, `Email:Smtp:Password`, and `Email:Smtp:EnableSsl` values in User Secrets or environment variables. Set `Client:BaseUrl` to the frontend's public URL when deploying.
+The configured seed account is created only when its email does not already exist. Existing Identity users and incident records remain in the same database. Accounts invited by an administrator cannot sign in until the person sets a password with the emailed link, which works once and for two hours. If it expires, use **Resend invitation** in User Management. In Development, the link is returned in the UI when SMTP is not configured. To send invitations and recovery emails, set `Email:From`, `Email:Smtp:Host`, `Email:Smtp:Port`, and optional `Email:Smtp:Username`, `Email:Smtp:Password`, and `Email:Smtp:EnableSsl` values in User Secrets or environment variables. Set `Client:BaseUrl` to the frontend's public URL when deploying.
 
 Run the API on the port used by the frontend:
 

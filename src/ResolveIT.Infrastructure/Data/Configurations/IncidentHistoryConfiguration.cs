@@ -9,7 +9,11 @@ public sealed class IncidentHistoryConfiguration : IEntityTypeConfiguration<Inci
     public void Configure(EntityTypeBuilder<IncidentHistory> builder)
     {
         builder.Property(history => history.Action).HasMaxLength(120).IsRequired();
-        builder.HasIndex(history => new { history.IncidentId, history.CreatedAtUtc });
+        builder.Property(history => history.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+        // Everyone writes to the same row, so a change made at the same time must not be overwritten.
+        builder.Property(history => history.UpdatedAtUtc).IsConcurrencyToken();
+        builder.HasIndex(history => history.IncidentId).IsUnique();
+        builder.OwnsMany(history => history.Steps, steps => steps.ToJson());
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(history => history.ActorUserId)
             .OnDelete(DeleteBehavior.Restrict);
     }
